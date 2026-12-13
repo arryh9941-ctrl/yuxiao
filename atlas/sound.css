@@ -1,0 +1,33 @@
+#title-audio {
+  position:absolute;
+  z-index:5;
+  right:var(--edge);
+  bottom:var(--bottom);
+  display:flex;
+  align-items:center;
+  justify-content:center;
+}
+#title-audio span {
+  position:absolute;
+  right:calc(100% + 12px);
+  font-size:12px;
+  white-space:nowrap;
+  letter-spacing:.08em;
+}
+#title-audio[aria-pressed="true"] span,
+#title-audio:disabled,
+body:not([data-mode="intro"]) #title-audio,
+body.loading #title-audio { display:none; }
+@media (max-width:450px) {
+  #title-audio span { right:50%; transform:translateX(50%); bottom:calc(100% + 7px); font-size:11px; }
+}
+.menu-end .mix-level {
+  display:grid;
+  grid-template-columns:6em minmax(0,1fr) 3em;
+  gap:.65em;
+  align-items:center;
+  font-size:.92em;
+}
+.mix-level input { width:100%; min-width:0; height:35px; margin:0; cursor:pointer; accent-color:var(--snow); }
+.mix-level output { text-align:right; font-variant-numeric:tabular-nums; }
+.mix-level + p { margin-top:.9em; }
