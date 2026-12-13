@@ -1,0 +1,237 @@
+<!doctype html>
+<html lang="zh-CN" data-mobile="true">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta name="theme-color" content="#0a191b">
+  <meta name="robots" content="noindex,nofollow">
+  <meta name="referrer" content="no-referrer">
+  <title>万界之间 · 余萧 YUXIAO</title>
+  <link rel="icon" href="images/atlas-mark.png">
+  <link rel="stylesheet" href="atlas/atlas.css">
+  <link rel="stylesheet" href="atlas/motion.css">
+  <link rel="stylesheet" href="atlas/sound.css">
+  <script defer src="atlas/paper.js"></script>
+  <script defer src="atlas/motion.js"></script>
+  <script defer src="atlas/works.js"></script>
+  <link rel="preload" as="script" href="atlas/compact.js" fetchpriority="high">
+  <script defer src="atlas/planet.js"></script>
+  <script defer src="atlas/sound.js"></script>
+  <script defer src="atlas/atlas.js"></script>
+  <meta name="format-detection" content="telephone=no">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="万界之间">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <link rel="apple-touch-icon" href="images/touch-icon.png">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="stylesheet" href="phone.css">
+</head>
+<body data-mode="intro" class="loading">
+  <svg class="symbols" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+    <symbol id="arrow" viewBox="0 0 32 20"><path d="M1 10h29M21 2l9 8-9 8"/></symbol>
+    <symbol id="out" viewBox="0 0 24 24"><path d="M5 19 19 5M5 5h14v14"/></symbol>
+    <symbol id="close" viewBox="0 0 24 24"><path d="m4 4 16 16m0-16L4 20"/></symbol>
+    <symbol id="full" viewBox="0 0 24 24"><path d="M3 9V3h6m6 0h6v6m0 6v6h-6m-6 0H3v-6"/></symbol>
+    <symbol id="plus" viewBox="0 0 24 24"><path d="M4 12h16M12 4v16"/></symbol>
+    <symbol id="minus" viewBox="0 0 24 24"><path d="M4 12h16"/></symbol>
+    <symbol id="up" viewBox="0 0 24 24"><path d="m5 15 7-7 7 7"/></symbol>
+    <symbol id="world" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9.5"/><ellipse cx="12" cy="12" rx="4.2" ry="9.5"/><path d="M2.5 12h19M4 6.8Q12 10 20 6.8M4 17.2Q12 14 20 17.2"/></symbol>
+    <symbol id="spark" viewBox="0 0 32 32"><path d="M16 0c1 13 3 15 16 16-13 1-15 3-16 16C15 19 13 17 0 16 13 15 15 13 16 0Z" fill="currentColor" stroke="none"/></symbol>
+    <symbol id="needle" viewBox="0 0 48 48">
+      <circle cx="24" cy="24" r="20.5" opacity=".44" stroke-width=".75"/>
+      <path d="M1 24h5m36 0h5M24 1v5m0 36v5" stroke-width="1"/>
+      <path d="m24 10 6.2 24-6.2-4.8-6.2 4.8Z" fill="currentColor" stroke-width=".9"/>
+      <path d="M24 12v16l5 4Z" fill="#354e44" stroke="none"/>
+    </symbol>
+  </svg>
+  <div id="loader" role="status">
+    <div><svg viewBox="0 0 120 120" aria-hidden="true"><circle cx="60" cy="60" r="58"/><circle id="loaded" cx="60" cy="60" r="58" pathLength="100"/></svg>
+      <img src="images/atlas-mark.png" alt="余萧 Yuxiao"></div>
+    <p id="load-label">正在构建世界</p>
+    <p id="load-error" class="delayed">
+      <button id="retry-globe" hidden data-zh="重新加载" data-en="Reload">重新加载</button>
+      <a data-page="archive" href="portfolio.html#archive" data-zh="先看影像档案" data-en="Open the archive">浏览影像档案 · View archive</a>
+    </p>
+  </div>
+  <noscript><a href="portfolio.html">请启用 JavaScript 浏览地球 · Enable JavaScript to explore</a></noscript>
+  <main id="stage" aria-label="交互地球" data-label="交互地球|Interactive Earth">
+    <canvas id="planet" aria-hidden="true"></canvas>
+    <div class="shade"></div>
+    <canvas id="journey" aria-hidden="true"></canvas>
+    <div id="pins" role="group" data-label="作品位置|Artwork locations" inert></div>
+  </main>
+  <header id="mast">
+    <button id="menu-open" class="menu-trigger" aria-haspopup="dialog" aria-expanded="false" aria-controls="menu" data-label="打开菜单|Open menu"><i></i><span data-zh="菜单" data-en="Menu"></span></button>
+    <button id="brand" class="brand" aria-label="万界之间">
+      <svg viewBox="0 0 454 100" fill="currentColor" aria-hidden="true">
+        <title>万界之间</title>
+        <path d="M3 14H78L86 5L98 16L96 19H5Z
+          M37 17H50C48 54 38 79 4 95L2 92C30 71 36 49 37 17Z
+          M40 39H74L80 33L91 42L86 46C83 79 79 92 62 94C61 87 53 85 45 83L46 79C56 80 65 82 68 78C72 72 74 55 75 44H40Z"/>
+        <path transform="translate(118)" d="M14 4L25 8H75L81 3L91 10L87 14V44L77 47V43H24V46L14 48Z
+          M24 13V23H45V13Z M55 13V23H77V13Z M24 28V38H45V28Z M55 28V38H77V28Z" fill-rule="evenodd"/>
+        <path transform="translate(118)" d="M41 41L54 42Q36 66 1 72L0 69Q27 59 41 41Z
+          M55 41C65 52 82 58 101 60L101 63Q94 64 92 72C72 65 59 55 51 43Z
+          M30 66L41 64C41 81 32 92 9 97L8 94C26 85 30 78 30 66Z
+          M60 63L71 67V94L60 97Z"/>
+        <path transform="translate(237)" d="M47 0Q50 13 63 15Q50 17 47 30Q44 17 31 15Q44 13 47 0Z
+          M9 33H72L78 27L90 38L83 40Q60 61 27 75L25 72Q55 54 70 38H11Z
+          M1 84Q12 73 21 70C30 67 40 76 54 79Q74 82 101 78L101 81Q95 84 94 92C68 93 51 91 36 82C24 75 23 72 10 94Z"/>
+        <path transform="translate(355)" d="M15 3C26 4 39 10 36 19Q34 24 28 23C24 16 21 11 13 6Z
+          M8 23L19 27V94L8 97Z M40 10H79L85 4L96 13L91 17V82Q91 94 76 96C75 89 70 87 61 85V82L77 83Q81 83 81 79V15H42Z
+          M30 28L40 32H58L64 27L74 34L70 38V73L60 76V70H40V76L30 79Z
+          M40 37V48H60V37Z M40 53V65H60V53Z" fill-rule="evenodd"/>
+      </svg>
+    </button>
+    <div class="utilities">
+      <button id="lang" data-label="Switch to English|切换到中文">EN</button>
+      <a data-page="works" href="portfolio.html#works"><span data-zh="精选作品" data-en="Works"></span><svg><use href="#out"/></svg></a>
+    </div>
+  </header>
+  <section id="intro" aria-labelledby="heading">
+    <div class="intro-title">
+      <div class="kicker"><span></span><svg><use href="#spark"/></svg><span></span></div>
+      <h1 id="heading" data-zh="万界之间" data-en="Between Worlds">万界之间</h1>
+      <p class="subtitle" lang="en"><span data-zh="BETWEEN" data-en="YUXIAO">BETWEEN</span> <span data-zh="WORLDS" data-en="· VISUAL ARTIST">WORLDS</span></p>
+    </div>
+    <button id="enter" class="action"><svg viewBox="0 0 24 24" class="speaker" aria-hidden="true"><path d="M3 9h4l5-4v14l-5-4H3zM16 8q4 4 0 8m3-11q7 7 0 14"/></svg><span data-zh="有声探索" data-en="Explore with sound"></span><svg><use href="#arrow"/></svg></button>
+  </section>
+  <button id="title-audio" class="wave-button cream" aria-pressed="false" data-label="开场音乐|Opening music">
+    <i></i><i></i><i></i><i></i><i></i>
+    <span data-zh="听开场" data-en="Listen"></span>
+  </button>
+  <button id="mute-enter" class="underlined" data-zh="静音进入" data-en="Enter without sound"></button>
+  <section id="controls" data-label="地球控制|Globe controls" inert>
+    <p id="hint"><span data-zh="拖动旋转 · 点选圆点查看作品" data-en="Drag to rotate · Select a point"></span></p>
+    <div class="dock">
+      <div id="catalog" inert>
+        <div class="catalog-head"><span data-zh="作品目录" data-en="Works"></span><span id="catalog-count"></span></div>
+        <nav id="work-list" data-label="按作品定位|Find artwork"></nav>
+      </div>
+      <button id="catalog-toggle" class="cream" aria-expanded="false" aria-controls="catalog">
+        <i><svg><use href="#world"/></svg></i>
+        <span data-zh="作品目录" data-en="Explore works"></span><small id="trail-count" hidden></small>
+        <svg class="chevron"><use href="#up"/></svg>
+      </button>
+      <button id="replay" class="cream" hidden><svg><use href="#spark"/></svg><span data-zh="回望旅程" data-en="Your journey"></span></button>
+    </div>
+    <div class="zoom" role="group" data-label="地球缩放|Globe zoom">
+      <button id="zoom-in" data-label="放大|Zoom in"><svg><use href="#plus"/></svg></button>
+      <input id="zoom-slider" type="range" min="0" max="100" step="any" aria-orientation="vertical" data-label="缩放地球|Zoom globe">
+      <button id="zoom-out" data-label="缩小|Zoom out"><svg><use href="#minus"/></svg></button>
+    </div>
+    <div id="orbit-right">
+      <span id="position" aria-hidden="true"></span>
+      <button id="reset" data-label="复位地球|Reset view"><svg><use href="#needle"/></svg></button>
+      <button id="sound" class="cream wave-button" aria-pressed="false" data-label="音乐与环境声|Music and ambience">
+        <i></i><i></i><i></i><i></i><i></i>
+      </button>
+    </div>
+  </section>
+  <dialog id="farewell" aria-labelledby="farewell-title">
+    <div>
+      <h2 id="farewell-title" data-zh="万界之间，幸会。" data-en="Between worlds, our paths have crossed."></h2>
+      <p lang="en">Between worlds, our paths have crossed.</p>
+      <span data-zh="余萧　YUXIAO" data-en="YUXIAO"></span>
+    </div>
+    <button id="return-earth" class="underlined" data-zh="返回地球" data-en="Back to Earth" autofocus></button>
+  </dialog>
+  <section id="landing" aria-labelledby="realm-name" inert>
+    <div class="rim">
+      <button id="lift"><svg class="reverse"><use href="#arrow"/></svg><span data-zh="返回地球" data-en="Back to Earth"></span></button>
+      <div><button id="realm-lang">EN</button>
+        <button class="wave-button" aria-pressed="false" data-label="音乐与环境声|Music and ambience"><i></i><i></i><i></i><i></i><i></i></button>
+      </div>
+    </div>
+    <div class="legend">
+      <div class="cue"><span></span><b id="realm-score"></b><span></span></div>
+      <h2 id="realm-name" aria-live="polite"></h2>
+      <button id="watch" class="action"><span data-zh="查看作品" data-en="View artwork"></span><svg><use href="#arrow"/></svg></button>
+    </div>
+    <div class="rail">
+      <button id="read" aria-expanded="false" aria-controls="detail"><svg viewBox="0 0 24 24"><path d="M4 4h16v16H4zM8 9h8m-8 5h6"/></svg><span data-zh="作品资料" data-en="Details"></span></button>
+      <div class="traverse">
+        <button id="before" data-label="上一件|Previous work"><svg class="reverse"><use href="#arrow"/></svg></button>
+        <span id="bearing"></span>
+        <button id="after" data-label="下一件|Next work"><svg><use href="#arrow"/></svg></button>
+      </div>
+    </div>
+  </section>
+  <section id="detail" role="dialog" aria-labelledby="work-name" inert>
+    <div class="paper-top">
+      <span class="folio"><span data-zh="作品" data-en="Work"></span> <b id="folio"></b> / <span id="folio-count"></span></span>
+      <button class="wave-button" aria-pressed="false" data-label="音乐与环境声|Music and ambience"><i></i><i></i><i></i><i></i><i></i><span id="score-title" hidden></span></button>
+      <button id="detail-close" data-label="返回地球|Back to Earth"><svg><use href="#close"/></svg></button>
+    </div>
+    <div id="sheet-body">
+      <div id="article">
+        <div class="plate">
+          <button id="enlarge" data-label="放大欣赏|Expand image"><img id="plate-photo" alt=""><i><svg><use href="#full"/></svg></i></button>
+          <div id="plate-pages"></div>
+          <div id="plate-state" class="image-state" role="status" hidden></div>
+        </div>
+        <div class="work-info" aria-live="polite">
+          <div class="heading-row"><h2 id="work-name"></h2><span id="year"></span></div>
+          <p id="work-place" hidden></p>
+          <p id="work-text"></p>
+          <p class="credit" id="work-credit"></p>
+        </div>
+      </div>
+      <div class="paper-bottom">
+        <div class="switch">
+          <button id="prev-work"><svg class="reverse"><use href="#arrow"/></svg><span data-zh="上一件" data-en="Previous"></span></button>
+          <button id="next-work"><span data-zh="下一件" data-en="Next"></span><svg><use href="#arrow"/></svg></button>
+        </div>
+        <button id="view" class="action"><span data-zh="查看全幅" data-en="View full image"></span><svg><use href="#out"/></svg></button>
+      </div>
+    </div>
+  </section>
+  <dialog id="menu" aria-labelledby="menu-title">
+    <div class="paper-top">
+      <span id="menu-title">YUXIAO <span data-zh="余萧" data-en="Portfolio"></span></span>
+      <button class="menu-close" data-label="关闭菜单|Close menu"><svg><use href="#close"/></svg></button>
+    </div>
+    <div class="menu-body">
+      <nav>
+        <button id="menu-home" data-zh="回到开场" data-en="Introduction"></button>
+        <button id="menu-world" data-zh="探索地球" data-en="Explore Earth"></button>
+        <button id="menu-catalog" data-zh="作品目录" data-en="Works"></button>
+        <a data-page="works" href="portfolio.html#works" data-zh="精选作品" data-en="Selected works"></a>
+        <a data-page="archive" href="portfolio.html#archive" data-zh="影像档案" data-en="Archive"></a>
+        <a data-page="about" href="portfolio.html#about" data-zh="关于我" data-en="About Yuxiao"></a>
+      </nav>
+      <div class="menu-end">
+        <label class="mix-level">
+          <span data-zh="星空音量" data-en="Orbit volume">星空音量</span>
+          <input id="sky-level" type="range" min="0" max="100" value="23">
+          <output for="sky-level">23%</output>
+        </label>
+        <label class="mix-level">
+          <span data-zh="交互音量" data-en="Interface volume">交互音量</span>
+          <input id="cue-level" type="range" min="0" max="100" value="30">
+          <output for="cue-level">30%</output>
+        </label>
+        <p data-zh="拖动旋转，滚轮或双指缩放。点选圆点查看作品。标点取自传说、人物来历或画面意境。" data-en="Drag to rotate. Scroll or pinch to zoom. Select a point to view a work. Locations reflect legends, character origins or artistic choices."></p>
+        <div><button id="motion"></button><button id="fullscreen"></button><a href="atlas/credits.html" target="_blank" rel="noopener" data-zh="素材来源" data-en="Credits"></a></div>
+      </div>
+    </div>
+  </dialog>
+  <dialog id="viewer" aria-labelledby="viewer-title">
+    <div id="lightbox"><img id="original" draggable="false" alt=""></div>
+    <div id="frame-state" class="image-state" role="status" hidden></div>
+    <output id="magnification" hidden></output>
+    <div class="viewer-top">
+      <h2 id="viewer-title"></h2>
+      <button class="wave-button" aria-pressed="false" data-label="音乐与环境声|Music and ambience"><i></i><i></i><i></i><i></i><i></i></button>
+      <button id="fit" data-label="放大或还原|Zoom or fit"><svg><use href="#plus"/></svg></button>
+      <button id="viewer-close" data-label="返回作品|Back to work" autofocus><svg><use href="#close"/></svg></button>
+    </div>
+    <div class="viewer-foot">
+      <button id="prev-frame" data-label="上一幅|Previous image"><svg class="reverse"><use href="#arrow"/></svg></button>
+      <span id="frame-number" aria-live="polite"></span>
+      <button id="next-frame" data-label="下一幅|Next image"><svg><use href="#arrow"/></svg></button>
+    </div>
+  </dialog>
+</body>
+</html>
