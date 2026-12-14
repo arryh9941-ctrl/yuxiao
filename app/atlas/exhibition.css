@@ -14,7 +14,7 @@
   border-left:1px solid var(--rule);
   display:grid;
   grid-template-rows:auto minmax(0,1fr) auto;
-  padding:max(env(safe-area-inset-top),3.5vh) max(env(safe-area-inset-right),clamp(18px,3vw,38px)) max(10px,env(safe-area-inset-bottom));
+  padding:max(var(--in-top,0px),3.5vh) max(var(--in-right,0px),clamp(18px,3vw,38px)) max(10px,var(--in-bottom,0px));
 }
 .travel-book button { min-height:44px; font-size:14px; letter-spacing:.04em; }
 .travel-book button:focus-visible { outline-offset:-2px; }
@@ -94,7 +94,7 @@
 .viewer-foot #next-caption { position:absolute; right:var(--edge); color:#ffedca; font-size:13px; text-shadow:0 1px 6px #000; }
 #bearing { font-size:clamp(14px,1.1vw,20px); }
 @media (max-width:760px) and (min-height:541px) {
-  .travel-book { inset:36% 0 0; width:auto; padding:15px 6vw max(env(safe-area-inset-bottom),8px); border:0; border-top:1px solid var(--rule); }
+  .travel-book { inset:36% 0 0; width:auto; padding:15px 6vw max(var(--in-bottom,0px),8px); border:0; border-top:1px solid var(--rule); }
   .book-tabs { margin-top:5px; }
   .book-entry { padding:10px 0; }
   .book-actions { padding:2px 0; }
@@ -103,7 +103,7 @@
   #site-tools { top:calc(var(--top) + 48px); }
   #replay { font-size:12px; gap:6px; }
   #replay svg { display:none; }
-  .viewer-foot #next-caption { left:0; right:0; text-align:center; bottom:calc(124px + env(safe-area-inset-bottom)); }
+  .viewer-foot #next-caption { left:0; right:0; text-align:center; bottom:calc(124px + var(--in-bottom,0px)); }
   #bearing { font-size:13px; }
 }
 @media (max-width:360px) {
@@ -120,7 +120,7 @@
   .book-entry { padding:7px 0; grid-template-columns:17px 21% 1fr 16px; }
   .book-entry strong { font-size:16px; }
   #book-summary { margin:8px 0; }
-  #site-tools { top:max(6px,env(safe-area-inset-top)); }
+  #site-tools { top:max(6px,var(--in-top,0px)); }
   .viewer-foot #next-caption { left:auto; right:var(--edge); bottom:auto; max-width:23%; text-align:right; font-size:12px; }
 }
 @media (orientation:landscape) {

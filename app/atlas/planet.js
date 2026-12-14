@@ -1959,30 +1959,57 @@ const AtlasLandmarks = (() => {
 
   function renderer(gl,phone){
     const cache=new Map();
+    const staging=Immersion.meshes(gl,cache,profiles,palette);
     let normal,depth,shadow,buffer,shadowKey;
     const res=phone?768:1536;
-    function shader(type,code){
-      const obj=gl.createShader(type);
-      gl.shaderSource(obj,code);
-      gl.compileShader(obj);
-      if(!gl.getShaderParameter(obj,gl.COMPILE_STATUS))throw Error(gl.getShaderInfoLog(obj));
-      return obj;
-    }
-    const valley=AtlasRelief.create(gl,phone,program);
-    function program(fragment,vs=vertex){
-      const p=gl.createProgram(),u={};
-      for(const source of [shader(gl.VERTEX_SHADER,vs),shader(gl.FRAGMENT_SHADER,fragment)]){
-        gl.attachShader(p,source);
-        gl.deleteShader(source);
+    const programs=new Map();
+    const parallel=gl.getExtension('KHR_parallel_shader_compile');
+    function link(fragment,vs=vertex){
+      const entry=programs.get(fragment);
+      if(entry)return entry;
+      const p=gl.createProgram();
+      for(const [type,src] of [[gl.VERTEX_SHADER,vs],[gl.FRAGMENT_SHADER,fragment]]){
+        const obj=gl.createShader(type);
+        gl.shaderSource(obj,src);gl.compileShader(obj);
+        gl.attachShader(p,obj);gl.deleteShader(obj);
       }
       gl.linkProgram(p);
+      const desc={p,u:null};
+      programs.set(fragment,desc);
+      return desc;
+    }
+    function program(fragment,vs=vertex){
+      const desc=link(fragment,vs);
+      if(desc.u)return desc;
+      const p=desc.p,u={};
       if(!gl.getProgramParameter(p,gl.LINK_STATUS))throw Error(gl.getProgramInfoLog(p));
-      for(let i=0;i<gl.getProgramParameter(p,gl.ACTIVE_UNIFORMS);i++){
+      const count=gl.getProgramParameter(p,gl.ACTIVE_UNIFORMS);
+      for(let i=0;i<count;i++){
         const {name}=gl.getActiveUniform(p,i);
         u[name.replace('[0]','')]=gl.getUniformLocation(p,name);
       }
-      return {p,u};
+      desc.u=u;
+      return desc;
     }
+    const valley=AtlasRelief.create(gl,phone,program);
+    const pending=[[shade],[depthOnly],...valley.programs];
+    function warm(){
+      if(gl.isContextLost())return;
+      if(pending.length){
+        const args=pending.shift();
+        link(...args);
+        if(!parallel)program(...args);
+        return Immersion.idle(warm);
+      }
+      if(parallel && [...programs.values()].some(({p})=>!gl.getProgramParameter(p,parallel.COMPLETION_STATUS_KHR))){
+        return setTimeout(warm,24);
+      }
+      if(!normal)init();
+      valley.init();
+      Immersion.stats.warm=true;
+    }
+    Immersion.idle(warm);
+
     function init(){
       normal=program(shade);
       depth=program(depthOnly);
@@ -2015,8 +2042,9 @@ const AtlasLandmarks = (() => {
         gl.enableVertexAttribArray(j);gl.vertexAttribPointer(j,4,gl.FLOAT,false,32,j*16);
       }
       const paint=palette(item.id).flatMap(rgb=>[rgb>>16,rgb>>8&255,rgb&255].map(x=>x/255));
-      const data={vao,vbo,ibo,count:i.length,paint};
+      const data={vao,vbo,ibo,count:i.length,paint,bytes:v.byteLength+i.byteLength};
       cache.set(key,data);
+      staging.prune(key);
       return data;
     }
     function illuminate(u,id,env,onlyDepth=false){
@@ -2064,12 +2092,7 @@ const AtlasLandmarks = (() => {
     function prepare(c,env,w,h,world,u){
       const list=env.models||[],hero=list.find(m=>m.hero);
       if(!list.length){
-        if(cache.size){
-          for(const m of cache.values()){
-            gl.deleteBuffer(m.vbo);gl.deleteBuffer(m.ibo);gl.deleteVertexArray(m.vao);
-          }
-          cache.clear();
-        }
+        if(cache.size>1)staging.prune("");
         if(gl.canvas.dataset.landmark){
           delete gl.canvas.dataset.landmark;delete gl.canvas.dataset.triangles;
         }
@@ -2077,15 +2100,11 @@ const AtlasLandmarks = (() => {
         return;
       }
       if(!normal)init();
-      const active=new Set(list.map(m=>m.id+(m.small?'s':'')));
-      for(const [key,m] of cache)if(!active.has(key)){
-        gl.deleteBuffer(m.vbo);gl.deleteBuffer(m.ibo);gl.deleteVertexArray(m.vao);cache.delete(key);
-      }
       gl.canvas.dataset.landmark=list.map(m=>m.id).join(',');
       gl.enable(gl.DEPTH_TEST);
       gl.depthFunc(gl.LESS);
       if(hero){
-        const key=[hero.id,hero.small,hero.progress,env.still?0:Math.floor(env.age*8)].join('/');
+        const key=[hero.id,hero.small,env.quality>=2?Math.floor(hero.progress*20):hero.progress,env.still?0:Math.floor(env.age*(env.quality>=2?5:8))].join('/');
         if(key!==shadowKey){
           gl.bindFramebuffer(gl.FRAMEBUFFER,buffer);
           gl.viewport(0,0,res,res);gl.clear(gl.DEPTH_BUFFER_BIT);
@@ -2106,7 +2125,7 @@ const AtlasLandmarks = (() => {
     }
     let lake;
     function reflectionPass(hero,c,env){
-      const ratio=Math.min(phone?.36:.55,1152/gl.drawingBufferWidth,928/gl.drawingBufferHeight);
+      const ratio=Math.min(phone?[.36,.30,.23,.18][env.quality||0]:.55,1152/gl.drawingBufferWidth,928/gl.drawingBufferHeight);
       const w=Math.max(1,Math.floor(gl.drawingBufferWidth*ratio));
       const h=Math.max(1,Math.floor(gl.drawingBufferHeight*ratio));
       if(!lake)lake={target:gl.createFramebuffer(),color:gl.createTexture(),z:gl.createRenderbuffer()};
@@ -2148,7 +2167,7 @@ const AtlasLandmarks = (() => {
       gl.disable(gl.DEPTH_TEST);
       gl.useProgram(world);
     }
-    return {prepare,finish};
+    return {prepare,finish,request:staging.request,waiting:staging.waiting};
   }
   // The map has pins only, even at maximum zoom. On the return flight
   // the selected model folds away before the pin layer becomes visible.
@@ -2743,7 +2762,7 @@ const AtlasRelief = (() => {
       gl.bindTexture(target,strata);
       gl.texImage3D(target,0,gl.RGBA8,1,1,8,0,gl.RGBA,gl.UNSIGNED_BYTE,null);
       gl.texParameteri(target,gl.TEXTURE_MIN_FILTER,gl.LINEAR);
-      load('mineral').then(images=>{
+      load('mineral').then(async images=>{
         if(gl.isContextLost())return;
         const size=phone?512:1024;
         const tile=document.createElement('canvas');
@@ -2752,10 +2771,13 @@ const AtlasRelief = (() => {
         gl.activeTexture(gl.TEXTURE12);
         gl.bindTexture(target,strata);
         gl.texImage3D(target,0,gl.RGBA8,size,size,8,0,gl.RGBA,gl.UNSIGNED_BYTE,null);
-        images.forEach((im,k)=>{
+        for(const [k,im] of images.entries()){
+          await new Promise(requestAnimationFrame);
+          if(gl.isContextLost())return;
+          gl.activeTexture(gl.TEXTURE12);gl.bindTexture(target,strata);
           ctx.drawImage(im,0,0,size,size);
           gl.texSubImage3D(target,0,0,0,k,size,size,1,gl.RGBA,gl.UNSIGNED_BYTE,tile);
-        });
+        }
         gl.generateMipmap(target);
         gl.texParameteri(target,gl.TEXTURE_MIN_FILTER,gl.LINEAR_MIPMAP_LINEAR);
         pending.delete('mineral');
@@ -2784,6 +2806,7 @@ const AtlasRelief = (() => {
       }).catch(()=>{if(sky===name)skyLoaded=0;});
     }
     function init(){
+      if(heightProgram)return;
       heightProgram=program(relief,quad);
       erosionProgram=program(erosion,quad);
       surfaceProgram=program(landscape,meshVertex);
@@ -2900,7 +2923,7 @@ const AtlasRelief = (() => {
       gl.disable(gl.BLEND);
       gl.bindVertexArray(null);
     }
-    return {prepare,draw,materials};
+    return {prepare,draw,materials,init,programs:[[relief,quad],[erosion,quad],[landscape,meshVertex],[treeFragment,treeVertex]]};
   }
   return {create};
 })();
@@ -3853,6 +3876,7 @@ const AtlasPlanet = (() => {
     blank.width = blank.height = 1;
     for (const i of [3,9,10]) upload(i,blank);
     return {
+      request:models.request, waiting:models.waiting,
       type: 'webgl2', capacity: gl.getParameter(gl.MAX_TEXTURE_SIZE),
       async surface(images,high,offset = 0) {
         const layers = [0,1,2,6,7,8];
@@ -3865,9 +3889,11 @@ const AtlasPlanet = (() => {
       },
       patch(img, data) {
         const { center, span } = data;
-        upload(3,img);
-        upload(9,data.relief);
-        upload(10,data.water);
+        if(data.layer===undefined)data.layer=0;
+        const index=data.layer++;
+        upload([3,9,10][index],[img,data.relief,data.water][index]);
+        if(index<2)return false;
+        delete data.layer;
         gl.uniform4f(locations.region, .5+center[0]/360, .5-center[1]/180, span[0]/360, span[1]/180);
       },
       draw(c, env) {
@@ -4164,10 +4190,12 @@ const AtlasPlanet = (() => {
     return {
       renderer: renderer.type,
       altitude: id => heights[id] || 0,
+      request:id=>renderer.request?.(id), waiting:id=>renderer.waiting?.(id),
       async local(work) {
         const key = work && work.region !== false ? 'region-' + (work.region ?? work.id) : '';
         if (key === patchKey) return;
         patchKey = key;
+        if(upcoming && upcoming.layer!==undefined){delete upcoming.layer;reveal=0;}
         upcoming = null;
         if (!key) { reveal = 0; delete canvas.dataset.region; return; }
         try {
@@ -4206,10 +4234,8 @@ const AtlasPlanet = (() => {
         if (upcoming && (!reveal || camera.focus < .29 ||
           Math.abs(camera.lat-upcoming.center[1]) + Math.abs((camera.lon-upcoming.center[0])%360) < .0001 ||
           document.body.classList.contains('still'))) {
-          renderer.patch(upcoming.img,upcoming);
-          canvas.dataset.region = patchKey;
-          upcoming = null;
-          reveal = performance.now();
+          if(renderer.patch(upcoming.img,upcoming)===false){reveal=0;}
+          else {canvas.dataset.region = patchKey;upcoming=null;reveal=performance.now();}
         }
         const detail = max((camera.focus-.24)*1.55,(camera.zoom-2.2)*.8);
         env.patchFade = reveal ? clamp((performance.now()-reveal)/380)*clamp(detail) : 0;

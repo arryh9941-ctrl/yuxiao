@@ -1,6 +1,7 @@
 <!doctype html>
 <html lang="zh-CN" data-mobile="true" data-audio="mobile">
 <head>
+  <script defer src="atlas/immersion.js"></script>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
   <meta name="theme-color" content="#0a1216">
@@ -47,8 +48,7 @@
   </svg>
   <header>
     <a class="to-globe" href="index.html#earth" data-label="返回地球|Return to Earth">
-      <span class="brand"><img src="images/atlas-mark.png" alt="余萧 YUXIAO"></span>
-      <span class="earth-label"><svg aria-hidden="true"><use href="#globe"/></svg><span data-zh="地球" data-en="Earth"></span></span>
+      <svg aria-hidden="true"><use href="#globe"/></svg>
     </a>
     <nav data-label="主导航|Main navigation">
       <a href="#works" aria-current="page" data-zh="精选作品" data-en="Works"></a>
@@ -71,14 +71,13 @@
         </div>
         <div class="stage-actions">
           <button class="action" id="view"><span id="view-label"></span><svg aria-hidden="true"><use href="#open"/></svg></button>
-          <a id="locate"><svg aria-hidden="true"><use href="#globe"/></svg><span data-zh="在地球上查看" data-en="View on Earth"></span></a>
         </div>
       </div>
       <div class="selector">
         <div class="controls">
-          <button class="icon prev" id="prev" data-label="上一系列|Previous series"><svg><use href="#next"/></svg></button>
-          <button class="icon" id="nextSeries" data-label="下一系列|Next series"><svg><use href="#next"/></svg></button>
-          <div class="count"><span id="index"></span><span class="meter"><i></i></span><span id="total"></span></div>
+          <button type="button" class="icon" id="prev" data-label="上一系列|Previous series"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M14.5 4.5 7 12l7.5 7.5"/></svg></button>
+          <div class="count"><span id="index"></span><span class="meter" aria-hidden="true"><i></i></span><span id="total"></span></div>
+          <button type="button" class="icon" id="nextSeries" data-label="下一系列|Next series"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M9.5 4.5 17 12l-7.5 7.5"/></svg></button>
         </div>
         <div id="thumbs" role="group" data-label="选择作品|Choose a work"></div>
       </div>

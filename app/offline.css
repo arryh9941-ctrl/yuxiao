@@ -13,6 +13,6 @@
 .device-copy button:disabled {opacity:1;cursor:default}
 .device-copy small {display:block;color:#ffffffba;font-size:1em;line-height:1.5}
 .device-copy #check-copy {font-size:1em;color:#cee4ea}
-html[data-audio="mobile"] #menu {--glass-tint:rgb(7 15 20 / 84%);background-color:rgb(7 15 20 / 76%)}
+html[data-audio="mobile"] #menu {background-color:rgb(7 15 20 / 76%)}
 .device-copy small:empty {display:none}
 #menu-open.has-update i {background:#a7efff;box-shadow:0 0 9px #a7efff}

@@ -35,9 +35,9 @@
       });
     }
   }
-  const zoomSlider = $('zoom-slider');
+
   const minZoom = .72, maxZoom = 5.4, pinHitThreshold = .1;
-  const zoomRange = log(maxZoom/minZoom);
+
   let lastPinAlpha = -1;
   const saved = key => { try { return sessionStorage.getItem(key); } catch { return null; } };
   function save(key,value) { try { sessionStorage.setItem(key,value); } catch {} }
@@ -129,7 +129,7 @@
     size.openWidth = w - (size.bottom || inRealm() ? 0 : sheet.offsetWidth);
     size.openHeight = h - (size.bottom && !inRealm() ? sheet.offsetHeight : 0);
     const margin = min(h*.17,max($('mast').offsetTop+$('brand').offsetHeight+max(12,h*.012),
-      h - $('catalog-toggle').parentElement.offsetTop + 9));
+      h - document.querySelector('.dock').offsetTop + 9));
     size.base = min(w*.454,h*.415,(h*.5-margin)/intro.zoom);
     zoomGoal = null;
     size.focus = max(size.openWidth,size.openHeight)*4.42/size.base;
@@ -140,6 +140,51 @@
     resetZoom();
     if (viewer.open) wakeViewer();
   }
+
+  // Only direct taps toggle the HUD. Nothing in this block runs on a render tick.
+  const siteOptions=$('site-options'), siteMore=$('site-more');
+  const siteShown=()=>body.classList.contains('site-visible');
+  const siteReady=()=>mode==='detail' && inRealm() && !inPanel() && !viewer.open &&
+    !landing.inert && landing.classList.contains('arrived') && !siteOptions.open;
+  function endSiteHint(){
+    const hint=$('orbit-help');
+    clearTimeout(hint.timer);
+    hint.hidden=true;
+  }
+  function hideSite(){
+    endSiteHint();
+    if(siteOptions.open) siteOptions.close();
+    siteMore.setAttribute('aria-expanded','false');
+    if(siteShown() && landing.contains(document.activeElement)) landing.focus({preventScroll:true});
+    body.classList.remove('site-visible');
+  }
+  function showSite(){
+    if(!siteReady())return;
+    endSiteHint();
+    body.classList.add('site-visible');
+  }
+  // The same blank-area tap opens and closes both the labels and the navigation.
+  function toggleSite(){
+    if(siteShown()) hideSite();
+    else showSite();
+  }
+  siteMore.onclick=()=>{
+    if(!siteReady() || !siteShown())return;
+    siteMore.setAttribute('aria-expanded','true');
+    siteOptions.showModal();
+  };
+  siteOptions.addEventListener('click',e=>{
+    if(e.target===siteOptions) {
+      const r=siteOptions.getBoundingClientRect();
+      if(e.clientX<r.left || e.clientX>r.right || e.clientY<r.top || e.clientY>r.bottom)siteOptions.close();
+    } else if(e.target.closest('button')) siteOptions.close();
+  });
+  siteOptions.addEventListener('close',()=>{
+    if(siteOptions.open)return;
+    siteMore.setAttribute('aria-expanded','false');
+  });
+  document.addEventListener('visibilitychange',()=>{if(document.hidden)hideSite();});
+  window.addEventListener('pagehide',hideSite);
 
   function movedSite() {
     if (!$('orbit-help').hidden) $('orbit-help').hidden=true;
@@ -163,6 +208,8 @@
     const floor=mix(8,high,ridge);
     return max(floor,11.44+orbit.pitch+(still?0:env.mouseY*1.64));
   }
+  const sitePivots = {4:.152,8:.153,7:.136,5:.142,1:.137,6:.161,9:.172,10:.174,11:.152};
+  const siteFit = {7:.926,6:1.039,4:.97,8:.956,5:.949,1:1.021,9:1.04,10:1.016};
   function getCamera() {
     let x = mix(env.width,size.openWidth,pose.side)/2;
     let y = mix(env.height,size.openHeight,pose.side)/2;
@@ -175,7 +222,7 @@
     }
     const camera = {
       ...pose, x, y, frameX:x, frameY:y,
-      r: size.base*pose.zoom, d: 1+12/(1+pose.zoom)
+      r: orbitRadius()*pose.zoom, d: 1+12/(1+pose.zoom)
     };
     if (farewell.open) {
       const stacked=env.width<=760 && env.height>540;
@@ -185,11 +232,14 @@
       camera.y=camera.frameY=height/2;
       camera.r=min(camera.r,min(side,height)*.46);
     }
+    const fit = pose.shot?.model ? max((siteFit[pose.shot.id] ?? 1)*(env.height<560?1.09:1),.726*env.height/env.width) : 1;
     if (pose.shot?.model) {
       const f = segment(pose.focus,.24,.99);
+      const centre = (sitePivots[pose.shot.id] ?? .15)/(fit*pose.shot.orbit.distance);
+      const original = env.width<env.height ? .008 : env.height<560 ? -.018 : -.065;
+      // Keep some space below the subject for its reflection and the caption.
       const margin = world?.renderer==='webgl2' ?
-        (env.width<env.height ? .008 : env.height<560 ? -.018 : -.065)
-        + .097*segment(pose.shot.orbit.pitch,8,50) : .07;
+        mix(original,-centre,2/3) + .097*segment(pose.shot.orbit.pitch,8,50) : .07;
       camera.frameY = camera.y = y - env.height*margin*f;
       const heading = (landings[pose.shot.id]?.[0] ?? 0) + pose.shot.orbit.turn;
       camera.heading = heading + (still?0:f*(env.mouseX*10+1.6*sin(env.age*.21)));
@@ -204,8 +254,6 @@
       const lens = blend(camera.r*sqrt(camera.d**2-1),height/(2*Math.tan(23*PI/180)),f);
       const hero = pose.shot.model;
       const pitch = hero ? safePitch(id,pose.shot.orbit) : depression;
-      const framing = {7:.926,6:1.039,4:.97,8:.956,5:.949,1:1.021,9:1.04,10:1.016};
-      const fit = max((framing[id] ?? 1)*(env.height<560?1.09:1),.726*env.height/env.width);
       const distance = hero ? range*fit*pose.shot.orbit.distance : range;
       AtlasPlanet.aim(camera, {
         bearing:(hero?camera.heading:bearing)*segment(f,.015,.94),
@@ -243,6 +291,7 @@
       zoom = segment(t,pull ? .45 : .19,1);
       side = segment(t,.77,1);
       altitude = sin(PI*segment(t,pull ? .45 : .18,.86))**2;
+      if (t >= .785 && t < .86 && inRealm() && !body.classList.contains('in-realm')) body.classList.add('in-realm');
       if (t >= (inRealm() ? .86 : .77)) revealSheet();
     } else if (kind === 'back') {
       pan = segment(t,.45,1);
@@ -303,12 +352,215 @@
     const label = translated('回到开场','Return to introduction');
     $('brand').setAttribute('aria-label',$('brand').title = '万界之间 · '+label);
   }
-  function showHint() {
-    clearTimeout(hintTimer);
-    $('hint').classList.add('active');
-    hintTimer = setTimeout(dismissHint,7400);
+  // Inserted inside the atlas closure. The toolbar never changes the camera's layout.
+  function orbitRadius() {
+    const full = min(env.width*.435,env.height*.402);
+    return mix(size.base,full,(1-segment(pose.air,0,intro.air))*(1-segment(pose.focus,0,.4)));
   }
-  function dismissHint() { $('hint').classList.remove('active'); }
+  const quick = $('quick');
+  const menuTrigger = $('menu-open');
+  const constrained = (navigator.deviceMemory || 4)<4 || (navigator.hardwareConcurrency || 6)<=4;
+
+  let quickTimer, tapTimer, pendingTap = null;
+  function showHint() {
+    if (saved('yx-star-guide-241')) return;
+    try { if (localStorage.getItem('yx-star-guide-241')) return; } catch {}
+    save('yx-star-guide-241','1');
+    try { localStorage.setItem('yx-star-guide-241','1'); } catch {}
+    $('hint').classList.add('active');
+    hintTimer = setTimeout(dismissHint,4000);
+  }
+  function dismissHint() {
+    clearTimeout(hintTimer);
+    $('hint').classList.remove('active');
+  }
+  function clearTap() {
+    clearTimeout(tapTimer);
+    pendingTap = null;
+  }
+  function scheduleFold() {
+    clearTimeout(quickTimer);
+    if (quick.classList.contains('shown') && !catalogOpen) {
+      quickTimer = setTimeout(() => {
+        if (document.activeElement.matches(':focus-visible') && (quick.contains(document.activeElement) || corners.includes(document.activeElement))) return;
+        setQuick(false);
+      },3000);
+    }
+  }
+  function setQuick(visible,listing=false) {
+    clearTap();
+    if (visible) dismissHint();
+    body.classList.toggle('orbit-tools',mode==='orbit' && visible && !listing);
+    changeQuick(visible,listing);
+    quick.setAttribute('aria-hidden',String(!visible));
+    quick.toggleAttribute('inert',!visible);
+    $('reset').hidden = listing || (!visible && quick.classList.contains('listing'));
+    $('catalog-toggle').setAttribute('aria-label',translated('关闭目录','Close works'));
+    if (!visible && quick.contains(document.activeElement)) document.activeElement.blur();
+    scheduleFold();
+  }
+  const corners = [menuTrigger,$('sound'),$('orbit-screen')];
+  for (const control of [quick,...corners]) {
+    control.addEventListener('pointerdown',()=>clearTimeout(quickTimer));
+    for (const type of ['pointerup','pointercancel','focusout']) control.addEventListener(type,scheduleFold);
+  }
+  function tapOrbit(e) {
+    const x=e.clientX, y=e.clientY, now=e.timeStamp;
+    const old = pendingTap;
+    clearTap();
+    if (menu.open || book.open || catalogOpen || path?.kind==='back') return;
+    if (!AtlasPlanet.unproject(getCamera(),x,y)) {
+      setQuick(!quick.classList.contains('shown'));
+      return;
+    }
+    if (old && started.time-old.now < 325 && hypot(x-old.x,y-old.y)<30) {
+      setQuick(false);
+      const target = pose.zoom > home.zoom*1.18 ? home.zoom : home.zoom*2.1;
+      zoomBy(target/pose.zoom,x,y);
+      atlasSound.cue('zoom');
+      return;
+    }
+    pendingTap = {x,y,now};
+    tapTimer = setTimeout(() => {
+      pendingTap = null;
+      if (mode==='orbit' && !menu.open && !book.open && !catalogOpen && !touches.size) {
+        setQuick(!quick.classList.contains('shown'));
+      }
+    },325);
+  }
+  document.addEventListener('pointerdown',e => {
+    if (mode!=='orbit') return;
+    dismissHint();
+    if (!stage.contains(e.target) || e.target.closest('.pin')) clearTap();
+  },true);
+  stage.addEventListener('pointercancel',clearTap);
+  window.addEventListener('blur',() => { clearTap(); if (!catalogOpen) setQuick(false); });
+  // Keep hit testing immediate while the previous shape fades at its original location.
+  let foldQuickTimer;
+  function changeQuick(visible,listing) {
+    const expanded=quick.classList.contains('shown');
+    clearTimeout(foldQuickTimer);
+    pinLayer.classList.toggle('beneath',listing);
+    if(listing) clearHighlight();
+    if(visible) {
+      quick.classList.toggle('from-pill',listing && expanded && !quick.classList.contains('listing'));
+      quick.classList.toggle('listing',listing);
+      quick.classList.add('shown');
+    } else {
+      quick.classList.remove('shown','from-pill');
+      if(quick.classList.contains('listing')) {
+        const releaseShape=()=>{
+          quick.classList.remove('listing');
+          $('reset').hidden=false;
+        };
+        if(still || mode!=='orbit') releaseShape();
+        else foldQuickTimer=setTimeout(releaseShape,190);
+      }
+    }
+  }
+
+  // Only measure on a deliberate drill-in, never in a camera or pointer-move loop.
+  const stretches=new WeakMap();
+  function easeHeight(node,before) {
+    const previous=stretches.get(node);
+    previous?.cancel();
+    if(!node.animate || still || constrained || !before || !node.isConnected) return;
+    const after=node.offsetHeight;
+    if(!after || before===after) return;
+    const animate=node.animate([{height:before+'px'},{height:after+'px'}],
+      {duration:260,easing:'cubic-bezier(.19,.77,.22,1)'});
+    stretches.set(node,animate);
+  }
+  menu.addEventListener('click',e=>{
+    const summary=e.target.closest('summary');
+    if (!summary || still || e.defaultPrevented) return;
+    const section=summary.parentElement;
+    if(section.tagName!=='DETAILS')return;
+    e.preventDefault();
+    const before=menu.offsetHeight;
+    section.open=!section.open;
+    easeHeight(menu,before);
+    if(section.open)requestAnimationFrame(()=>{
+      const rc=summary.getBoundingClientRect(),parent=menu.getBoundingClientRect();
+      if(rc.bottom>parent.bottom-92) menu.scrollBy({top:rc.top-parent.top-12,behavior:'smooth'});
+    });
+  });
+  // Back via the native WebView calls dialog.close(). Only collapse in place
+  // for dismissals; selecting an item must hand focus over synchronously.
+  const dismissPanel=menu.close.bind(menu);
+  let closingPanel=null,closeTimer;
+  menu.close=function(value) {
+    if(!menu.open || still || !menu.animate || document.hidden) {
+      dismissPanel(value);
+      return;
+    }
+    if(closingPanel) return;
+    menuTrigger.setAttribute('aria-expanded','false');
+    closingPanel=menu.animate([{opacity:1,transform:'scale(1)'},{opacity:0,transform:'translateY(-5px)'}],
+      {duration:148,easing:'cubic-bezier(.35,0,.75,.25)'});
+    menu.classList.add('folding');
+    const animation=closingPanel;
+    const finish=()=>{
+      if(closingPanel!==animation) return;
+      clearTimeout(closeTimer);
+      closingPanel=null;
+      if(menu.open) dismissPanel(value);
+    };
+    // Compositor callbacks may arrive late under GL load. Never leave the
+    // invisible modal blocking input while waiting on the last animation frame.
+    animation.onfinish=finish;
+    closeTimer=setTimeout(finish,175);
+  };
+  menu.addEventListener('close',()=>{
+    clearTimeout(closeTimer);
+    closingPanel?.cancel();
+    closingPanel=null;
+    stretches.get(menu)?.cancel();
+  });
+  menu.addEventListener('cancel',e=>{e.preventDefault();menu.close();});
+
+  function moreSettings(active) {
+    const startHeight=menu.open ? menu.offsetHeight : 0;
+    $('main-menu').hidden = active;
+    $('more-menu').hidden = !active;
+    $('menu-more').setAttribute('aria-expanded',String(active));
+    menu.scrollTop = 0;
+    if (menu.open) {
+      easeHeight(menu,startHeight);
+      $(active?'menu-back':'menu-more').focus({preventScroll:true});
+    }
+  }
+  $('menu-more').onclick = () => moreSettings(true);
+  $('menu-back').onclick = () => moreSettings(false);
+  $('menu-lang').onclick = () => $('lang').click();
+  menuTrigger.onclick = () => {
+    if (menu.open || farewell.open || mode==='detail' || viewer.open || touches.size || body.classList.contains('loading')) return;
+    catalog(false);
+    clearHighlight();
+    dismissHint();
+    stopDrift();
+    zoomGoal = null;
+    $('menu-home').hidden = mode==='intro';
+    $('menu-world').hidden = mode!=='intro';
+    moreSettings(false);
+    menuTrigger.setAttribute('aria-expanded','true');
+    menu.showModal();
+    menu.classList.remove('folding');
+    menu.scrollTop = 0;
+  };
+  menu.onclose = () => {
+    if (menu.open) return;
+    menuTrigger.setAttribute('aria-expanded','false');
+    menu.classList.remove('folding');
+    for (const node of menu.querySelectorAll('details[open]')) node.open = false;
+    moreSettings(false);
+  };
+  menu.addEventListener('click',e => {
+    if (e.target!==menu) return;
+    const rect = menu.getBoundingClientRect();
+    if (e.clientX<rect.left || e.clientX>rect.right || e.clientY<rect.top || e.clientY>rect.bottom) menu.close();
+  });
+
   let routedHash = location.hash;
   function remember(hash, replace = false) {
     if (location.hash === hash) return;
@@ -380,7 +632,6 @@
       sheet.classList.remove('open');
       sheet.inert = true;
       orbitSite = { turn:0,pitch:0,distance:1 };
-      $('detail-close').setAttribute('aria-label',translated('关闭作品资料','Close details'));
     }
     // The arrival uses the whole viewport. Only a request for details
     // reframes a landmark, independently of the geographic pin camera.
@@ -400,6 +651,7 @@
       quiet:still || viewer.open };
     body.dataset.weather = theme.kind;
     body.style.setProperty('--scene-rgb',theme.rgb.join(' '));
+    world.request(shot.model ? work.id : null);
     world.local(work);
     catalog(false);
     clearHighlight();
@@ -420,6 +672,7 @@
       duration,'visit',pull);
   }
   function clearLanding() {
+    hideSite();
     landing.inert = true;
     landing.classList.remove('arrived');
     body.classList.remove('in-realm');
@@ -434,7 +687,7 @@
   function info(show,source=landing) {
     if (!inRealm() || mode !== 'detail' || viewer.open || show===inPanel() ||
         !landing.classList.contains('arrived')) return;
-    if (show) returnFocus=source;
+    if (show) { returnFocus=source; hideSite(); }
     atlasSound.cue(show ? 'read' : 'put','panel');
     landing.inert = show;
     sheet.inert = !show;
@@ -449,7 +702,7 @@
       markVisited();
     }
     if(still)paint(performance.now(),false);
-    (show?$('detail-close'):returnFocus).focus({ preventScroll:true });
+    (show?sheet:returnFocus).focus({ preventScroll:true });
   }
   // The button follows the projected outline, so a tap in the hills cannot
   // trigger the panel and a drag can start directly on the building.
@@ -538,7 +791,7 @@
     atlasSound.arrive(works[selected].id);
     sheet.inert = false;
     markVisited();
-    if (!viewer.open) $('detail-close').focus({ preventScroll:true });
+    if (!viewer.open) sheet.focus({ preventScroll:true });
   }
   function back(record = true) {
     if (mode !== 'detail') return;
@@ -547,18 +800,19 @@
     selected = -1;
     setMode('orbit');
     shotStart = performance.now()-1400;
+    world.request(null);
     atlasSound.fly(false,'',1.42);
     atlasSound.travel('lift');
     fly(anchor,1420,'back');
     if (document.activeElement === body || sheet.contains(document.activeElement) || landing.contains(document.activeElement)) {
-      $('catalog-toggle').focus({ preventScroll:true });
+      $('menu-open').focus({ preventScroll:true });
     }
     if (still && pins[last].classList.contains('on')) pins[last].focus({ preventScroll:true });
   }
 
   function catalog(open, group = null) {
     if (open && mode !== 'orbit') return;
-    if (group || folder.dataset.group) {
+    if (open && (group || folder.dataset.group)) {
       folder.dataset.group = group ? 'nearby' : '';
       entries.forEach((entry,i) => { entry.hidden = !!group && !group.has(i); });
       folder.querySelector('.catalog-head span').textContent = group
@@ -568,14 +822,23 @@
     if (catalogOpen !== open && mode === 'orbit') atlasSound.cue(open ? 'open' : 'fold');
     if (!open && catalogOpen) clearHighlight();
     catalogOpen = open;
-    $('replay').hidden = open || !trail.history.length;
+    setQuick(open,open);
+
     folder.inert = !open;
     folder.classList.toggle('open',open);
     $('catalog-toggle').setAttribute('aria-expanded',String(open));
     if (open) {
       dismissHint();
       stopDrift();
-      folder.scrollTop = 0;
+      $('work-list').scrollTop = 0;
+      let order=0;
+      for(const entry of entries) {
+        if(entry.hidden) continue;
+        entry.style.setProperty('--order',Math.min(order++,6));
+        const image=entry.querySelector('img');
+        if(!image.hasAttribute('src')) image.src=image.dataset.source;
+      }
+      $('catalog-count').textContent=translated(order+' 组',String(order));
       if (document.activeElement?.matches(':focus-visible')) {
         entries.find(entry => !entry.hidden).focus({preventScroll:true});
       }
@@ -618,68 +881,114 @@
     stopDrift(1200);
 
   }
-  // Overlapping hit areas are common on a small globe. Pick the closest visible dot.
+
+  // Group nearby markers in screen space. A group always lives on one of its
+  // real geographic anchors. Zooming or rotating never offsets any coordinates.
+  const starRoot = new Int16Array(works.length).fill(-1);
+  const previousRoot = new Int16Array(works.length);
+  const starCount = new Uint16Array(works.length);
+  const starWarm = new Uint8Array(works.length);
+  function starDistance(i,j) {
+    const p = pinCenters[i], q = pinCenters[j];
+    const dx = p.x-q.x, dy = p.y-q.y;
+    return dx*dx + dy*dy;
+  }
+  function regionTitle(work) {
+    return (work.landing?.region ?? work.score)?.[language] || '';
+  }
+  function labelStar(i) {
+    const pin = pins[i], n = starCount[i];
+    const cluster = n > 1 && !pin.classList.contains('tracing');
+    const name = cluster ? translated('此处 '+n+' 组作品',n+' works here') : regionTitle(works[i]);
+    pin.querySelector('b').textContent = name;
+    pin.querySelector('em').textContent = cluster ? String(n) : '';
+    pin.setAttribute('aria-label',cluster ? translated('展开，','Show ')+name : pin.starLabel);
+  }
+  let hadStars = false;
+  function layoutStars(any) {
+    // Once the final point has faded, landing frames have no marker work.
+    if (!any && !hadStars) return;
+    hadStars = any;
+    previousRoot.set(starRoot);
+    starRoot.fill(-1);
+    starCount.fill(0);
+    starWarm.fill(0);
+    const n = pins.length;
+    const lead = tourStep >= 0 ? pins.findIndex(pin => pin.classList.contains('tracing')) : hovering;
+    // Pick non-overlapping anchors first; grouping connected chains alone could
+    // collapse several distant places into a single point on narrow screens.
+    for (let k = -1; k < n; k++) {
+      const i = k < 0 ? lead : k;
+      if ((k >= 0 && i === lead) || !pinCenters[i]) continue;
+      starRoot[i] = i;
+      for (let j = 0; j < n; j++) {
+        if (j === i || starRoot[j] !== j) continue;
+        // A small dead band keeps near-threshold clusters stable while drifting.
+        const radius = previousRoot[i] === j ? 48 : 44;
+        if (starDistance(i,j) < radius*radius) {
+          starRoot[i] = -1;
+          break;
+        }
+      }
+    }
+    for (let i = 0; i < n; i++) {
+      if (!pinCenters[i]) continue;
+      if (starRoot[i] < 0) {
+        // Assign only to the nearest visible anchor. Coincident works stay together.
+        let distance = Infinity;
+        for (let j = 0; j < n; j++) {
+          if (starRoot[j] !== j) continue;
+          const d = starDistance(i,j);
+          if (d < distance) { distance = d; starRoot[i] = j; }
+        }
+      }
+      const head = starRoot[i];
+      starCount[head]++;
+      if (pins[i].classList.contains('seen') || pins[i].classList.contains('visited')) starWarm[head] = 1;
+      if (head !== i) pinCenters[i] = null;
+    }
+    for (let i = 0; i < n; i++) {
+      const pin = pins[i], active = !!pinCenters[i], size = starCount[i];
+      if (previousRoot[i] !== starRoot[i]) {
+        pin.classList.toggle('star-member',starRoot[i] >= 0 && !active);
+        pin.classList.toggle('on',active);
+        pin.disabled = !active;
+        pin.tabIndex = active ? 0 : -1;
+      }
+      const tracing = pin.classList.contains('tracing');
+      if (pin.starSize !== size || pin.starTrace !== tracing) {
+        pin.starSize = size;
+        pin.starTrace = tracing;
+        pin.classList.toggle('star-cluster',size > 1);
+        pin.dataset.group = size > 1 ? String(size) : '';
+        labelStar(i);
+      }
+      pin.classList.toggle('star-warm',!!starWarm[i]);
+    }
+  }
+  // Resolve only within the rendered hit discs, allowing for rounded event coordinates.
   function nearestPin(e) {
-    let index = -1, distance = Infinity;
-    for (const [i,p] of pinCenters.entries()) {
+    let index = -1, distance = 24*24;
+    for (let i = 0; i < pinCenters.length; i++) {
+      const p = pinCenters[i];
       if (!p) continue;
-      const d = hypot(e.clientX-p.x,e.clientY-p.y);
+      const dx = e.clientX-p.x, dy = e.clientY-p.y, d = dx*dx+dy*dy;
       if (d < distance) { distance = d; index = i; }
     }
     return index;
-  }
-  // Clip each 46 px target at the bisectors of nearby dots. This also gives
-  // the browser's own touch targeting the correct button before click fires.
-  function splitTargets() {
-    for (const [i,p] of pinCenters.entries()) {
-      if (!p) continue;
-      let polygon, count=1, first=true;
-      for (const q of pinCenters) {
-        if (!q || p === q) continue;
-        const dx = q.x-p.x, dy = q.y-p.y;
-        const mid = (dx*dx+dy*dy)/2;
-        if (mid<24.5) { count++; if (pinCenters.indexOf(q)<i) first=false; }
-        if (!mid || mid >= 23*(abs(dx)+abs(dy))) continue;
-        polygon ??= [[-23,-23],[23,-23],[23,23],[-23,23]];
-        const clipped = [];
-        let [x,y] = polygon[polygon.length-1];
-        let d = x*dx+y*dy-mid;
-        for (const [u,v] of polygon) {
-          const next = u*dx+v*dy-mid;
-          if ((d>0) !== (next>0)) {
-            const t = d/(d-next);
-            clipped.push([mix(x,u,t),mix(y,v,t)]);
-          }
-          if (next<=0) clipped.push([u,v]);
-          x=u; y=v; d=next;
-        }
-        polygon = clipped;
-      }
-      const badge=first && count>1 ? String(count) : '';
-      if (pins[i].dataset.group!==badge) pins[i].dataset.group=badge;
-      const shape = polygon ? 'polygon('+polygon.map(([x,y]) =>
-        (x+23).toFixed(1)+'px '+(y+23).toFixed(1)+'px').join(',')+')' : '';
-      if (shape !== pins[i].hitShape) {
-        pins[i].style.setProperty('--hit',shape);
-        pins[i].hitShape = shape;
-      }
-    }
   }
   function hoverPin(e) {
     if (e.pointerType !== 'mouse' || touches.size || mode !== 'orbit') return;
     const i = nearestPin(e);
     if (i >= 0 && i !== hovering) { highlight(i); focusCue(i,e); }
   }
-  // Keep true coordinates even if several works occupy one dot at this zoom.
   function choosePin(i) {
-    const point = pinCenters[i];
-    if (!point) return;
-    const group = new Set();
-    pinCenters.forEach((p,n) => {
-      if (p && hypot(p.x-point.x,p.y-point.y) < 7) group.add(n);
-    });
-    if (group.size > 1) catalog(true,group);
-    else visit(i);
+    if (!pinCenters[i] || pinLayer.inert) return;
+    if (starCount[i] > 1) {
+      const group = new Set();
+      starRoot.forEach((head,k) => { if (head === i) group.add(k); });
+      catalog(true,group);
+    } else visit(i);
   }
   pinLayer.addEventListener('pointerover',hoverPin);
   pinLayer.addEventListener('pointermove',hoverPin);
@@ -692,10 +1001,11 @@
     pin.dataset.id = work.id;
     pin.style.setProperty('--delay',(-i*.74)+'s');
     pin.style.setProperty('--breath',(3.75+(i*13%8)*.23)+'s');
-    pin.innerHTML = '<span class="pin-mark" aria-hidden="true"><i></i><svg><use href="#spark"/></svg></span><b></b>';
+    pin.innerHTML = '<span class="pin-mark" aria-hidden="true"><i></i><em></em></span><b></b>';
     pin.onfocus = () => { if (pin.matches(':focus-visible')) highlight(i); };
     pin.onblur = () => { if (hovering === i) clearHighlight(); };
     pin.onclick = e => {
+      if (mode === 'orbit' && catalogOpen) { catalog(false); return; }
       if (pinLayer.inert || (e.detail && performance.now()-lastMove < 180) || !pin.classList.contains('on')) return;
       if (mode === 'detail' && selected === i) showViewer();
       else if (mode === 'orbit') choosePin(e.detail ? nearestPin(e) : i);
@@ -703,10 +1013,13 @@
     pins.push(pin);
     pinLayer.append(pin);
     const item = document.createElement('button');
-    item.innerHTML = '<small>' + pad(i+1) + '</small><span></span>';
-    item.onpointerenter = e => { highlight(i); focusCue(i,e); };
+    item.innerHTML = '<img alt="" decoding="async" width="60" height="43"><span></span><small></small><svg class="orbit-icon" aria-hidden="true"><use href="#ico-right"/></svg>';
+    const thumbnail=item.querySelector('img');
+    thumbnail.dataset.source='images/thumb-'+work.frames[0]+'.webp';
+    thumbnail.onerror=()=>{ thumbnail.hidden=true; };
+    item.onpointerenter = e => { if(e.pointerType==='mouse'){ highlight(i); focusCue(i,e); } };
     item.onpointerleave = clearHighlight;
-    item.onfocus = () => highlight(i);
+    item.onfocus = () => { if(item.matches(':focus-visible')) highlight(i); };
     item.onblur = clearHighlight;
     item.onclick = () => visit(i);
     $('work-list').append(item);
@@ -720,9 +1033,11 @@
   function syncJourney() {
     const route = new Set(trail.current), history=trail.history, viewed=trail.viewed;
     const lit = [...route].filter(id=>viewed.has(id)).length;
-    $('replay').hidden = catalogOpen || !history.length;
+
     $('trip-meter').textContent = translated('已点亮 '+lit+' 个世界',lit+' lit');
-    $('menu-journey').hidden = !(history.length || viewed.size);
+    $('menu-journey').disabled = !(history.length || viewed.size);
+    $('progress-count').textContent = route.size+' / '+works.length;
+    $('menu-journey').setAttribute('aria-label',translated('回望旅程，已探索 '+route.size+' 个世界','Your journey, '+route.size+' visited'));
     works.forEach((work,i)=>{
       const here=route.has(work.id), seen=here && viewed.has(work.id);
       for (const item of [pins[i],entries[i]]) {
@@ -731,7 +1046,8 @@
       }
       const suffix=seen ? translated('，已点亮',', illuminated') : here ? translated('，已抵达',', visited') : '';
       entries[i].setAttribute('aria-label',work.name[language]+suffix);
-      pins[i].setAttribute('aria-label',translated('查看作品 · ','View work · ')+work.name[language]+suffix);
+      pins[i].starLabel = regionTitle(work)+translated('，查看作品 · ',', view work · ')+work.name[language]+suffix;
+      labelStar(i);
     });
     if (book.open) renderBook();
   }
@@ -762,12 +1078,12 @@
         notice($('book-warning').textContent);
         save('yx-warned','1');
       }
-      if (inRealm() && !saved('yx-orbited') && !saved('yx-hint')) {
-        save('yx-hint','1');
+      if (inRealm() && !saved('yx-site-help-24') && !siteShown()) {
+        save('yx-site-help-24','1');
         const hint=$('orbit-help');
         hint.hidden=false;
         clearTimeout(hint.timer);
-        hint.timer=setTimeout(()=>{hint.hidden=true;},4500);
+        hint.timer=setTimeout(()=>{hint.hidden=true;},3900);
       }
     }
     markVisited();
@@ -905,16 +1221,20 @@
     body.classList.remove('finale');
     if (mode==='orbit') {
       fly(beforeBook,790,'resume');
-      ($('replay').hidden ? $('catalog-toggle') : $('replay')).focus({preventScroll:true});
+      $('menu-open').focus({preventScroll:true});
     }
   };
 
   function markPins(camera,now) {
     // Follow the rendered camera, including wheel easing, pinches and return flights.
-    // Give the first part of the zoom range more room in the fade curve.
+    // Blend from a bare globe through the home view to the closest inspection scale.
     const t = clamp((camera.zoom-minZoom)/(maxZoom-minZoom));
     const tracked = camera.shot?.model && (mode==='detail'||camera.focus>.02);
-    const alpha = t / (.04 + .96*t) * (tracked ? 1-segment(camera.focus,.2,AtlasLandmarks.pinFadeEnd) : 1);
+    const distance = clamp((camera.zoom-minZoom)/(home.zoom-minZoom));
+    const near = Math.log(max(1,min(camera.zoom,maxZoom)/home.zoom))/Math.log(maxZoom/home.zoom);
+    const orbitAlpha = .82*smooth(distance)+.18*near;
+    const alpha = (mode==='orbit' ? orbitAlpha : t/(.04+.96*t)) *
+      (tracked ? 1-segment(camera.focus,.2,AtlasLandmarks.pinFadeEnd) : 1);
     if (alpha !== lastPinAlpha) {
       lastPinAlpha = alpha;
       pinLayer.style.setProperty('--pin-alpha',alpha.toFixed(4));
@@ -931,11 +1251,6 @@
         p.y >= 8 && p.y < env.height-8 &&
         (mode === 'detail' ? chosen : camera.focus < .24 && now > shotStart + (still ? 0 : min(i,12)*81));
       pinCenters[i] = active ? p : null;
-      if (pin.classList.contains('on') !== active) {
-        pin.classList.toggle('on',active);
-        pin.disabled = !active;
-        pin.tabIndex = active ? 0 : -1;
-      }
       pin.classList.toggle('selected',chosen);
       if (active || (mode !== 'intro' && p.depth > 0)) {
         pin.style.transform = 'translate3d('+p.x.toFixed(2)+'px,'+p.y.toFixed(2)+'px,0)';
@@ -943,21 +1258,8 @@
       }
       any ||= active;
     }
-    if (any && !pinLayer.inert) splitTargets();
-    if (mode === 'orbit') {
-      const lat = camera.lat, lon = shortest(camera.lon);
-      const mark = abs(lat).toFixed(1)+'° '+(lat >= 0 ? 'N' : 'S')+'\n'+abs(lon).toFixed(1)+'° '+(lon >= 0 ? 'E' : 'W');
-      if ($('position').textContent !== mark) $('position').textContent = mark;
-      if ((!any || pinLayer.inert) && !catalogOpen && !path && !touches.size) {
-        const hint = pinLayer.inert ? translated('放大地球查看作品点','Zoom in to reveal the markers')
-          : translated('转动地球，或从目录定位作品','Rotate Earth or choose a work below');
-        if ($('hint').firstElementChild.textContent !== hint) $('hint').firstElementChild.textContent = hint;
-        $('hint').classList.add('active','empty');
-      } else if ($('hint').classList.contains('empty')) {
-        $('hint').classList.remove('empty','active');
-        $('hint').firstElementChild.textContent = translated('拖动旋转 · 点选圆点查看作品','Drag to rotate · Select a point');
-      }
-    }
+    layoutStars(any);
+
   }
 
   // Only the current frame owns its feedback. A retry never changes the work.
@@ -1013,14 +1315,11 @@
     if (selected < 0) return;
     const work = works[selected];
     landing.classList.toggle('has-location',!!work.landing);
-    $('realm-name').textContent = (work.landing?.place ?? work.name)[language];
+    $('site-place').textContent = (work.landing?.place ?? work.name)[language];
     landmark.setAttribute('aria-label',translated('查看作品资料 · ','View details · ')+work.name[language]);
-    $('realm-score').textContent = (work.landing?.region ?? work.score)?.[language] || '';
-    $('bearing').textContent = translated('地点　','Site　')+pad(selected+1)+' / '+pad(works.length);
-    $('realm-lang').textContent = translated('EN','中');
-    const closeLabel = inRealm() ? translated('关闭作品资料','Close details') : translated('返回地球','Back to Earth');
-    $('detail-close').setAttribute('aria-label',closeLabel);
-    $('detail-close').title = closeLabel;
+    $('realm-score').textContent = regionTitle(work);
+
+    $('site-language').textContent = translated('English','中文');
     frameLight(work.frames[pageIndex]);
     $('folio').textContent = pad(selected+1);
     const [w,h] = work.sizes?.[pageIndex] || [4700,2000];
@@ -1064,6 +1363,7 @@
       });
     }
     $('sheet-body').scrollTop = 0;
+    $('article').scrollTop = 0;
     if (animate && !still) {
       $('article').classList.remove('reveal');
       void $('article').offsetWidth;
@@ -1165,6 +1465,7 @@
     if (selected < 0 || viewer.open || (!inPanel() && landing.inert)) return;
     // An explicit watch action from the site also confirms the visitor is here.
     if (!path || directVisit) { directVisit=true; registerLanding(); }
+    hideSite();
     film.index = allFrames.findIndex(entry => entry.i === selected && entry.n === pageIndex);
     drawFrame(0);
     viewer.showModal();
@@ -1195,14 +1496,13 @@
       { transform:'none', clipPath:'inset(0px 0px)' }
     ],{ duration:670, easing:'cubic-bezier(.65,0,.13,1)' });
   }
-  $('view').onclick = $('enlarge').onclick = showViewer;
+  $('enlarge').onclick = showViewer;
   $('prev-work').onclick = () => visit(indexOf(selected-1));
   $('next-work').onclick = () => visit(indexOf(selected+1));
-  $('detail-close').onclick = () => inRealm() ? info(false) : back();
   // Pointer input goes through the stage's tap/drag discriminator below.
   landmark.onclick = e => { if (!e.detail) info(true,landmark); };
-  $('watch').onclick = showViewer;
-  $('lift').onclick = () => back();
+
+  $('lift').onclick = () => inRealm() && inPanel() ? info(false) : back();
   $('before').onclick = $('prev-work').onclick;
   $('after').onclick = $('next-work').onclick;
   $('realm-lang').onclick = () => $('lang').click();
@@ -1222,7 +1522,7 @@
     if (mode === 'detail') {
       if (path?.kind === 'visit' && climate.quiet) advance(1);
       paint(performance.now(),false);
-      $(inPanel()?'enlarge':'watch').focus({ preventScroll:true });
+      (inPanel()?$('enlarge'):landing).focus({ preventScroll:true });
     }
   };
   function toggleZoom(x,y) {
@@ -1305,7 +1605,7 @@
     return true;
   }
   function rotate(dx,dy,dt,kinetic) {
-    const f = 62/(size.base*pose.zoom);
+    const f = 62/(orbitRadius()*pose.zoom);
     const latitude=pose.lat, parallel=max(.45,cos(latitude*PI/180));
     const x = -dx*f/parallel, y = dy*f;
     pose.lon = shortest(pose.lon+x);
@@ -1343,16 +1643,23 @@
   }
   stage.addEventListener('pointerdown',e => {
     if (!world || e.button !== 0) return;
-    if (catalogOpen) { catalog(false); return; }
+    if (catalogOpen) {
+      e.preventDefault();
+      catalog(false);
+      stage.setPointerCapture(e.pointerId);
+      return;
+    }
     if (!touches.size) {
       zoomGoal = null;
       drag = false;
-      started = { x:e.clientX, y:e.clientY, target:e.target, mode };
+      started = { x:e.clientX, y:e.clientY, target:e.target, mode, site:selected, ready:siteReady(), time:e.timeStamp };
+      if (pendingTap) clearTimeout(tapTimer);
+      if (mode==='orbit' && e.target.closest('.pin')) setQuick(false);
       stopDrift();
     }
     touches.set(e.pointerId,{ x:e.clientX,y:e.clientY,t:e.timeStamp });
     if (!e.target.closest('.pin')) stage.setPointerCapture(e.pointerId);
-    if (touches.size > 1) drag = true;
+    if (touches.size > 1) { drag = true; if (mode==='detail') hideSite(); setQuick(false); }
   });
   stage.addEventListener('pointermove',e => {
     if (e.pointerType === 'mouse') {
@@ -1363,6 +1670,7 @@
     if (p && started && mode === 'detail' && inRealm()) {
       if (hypot(e.clientX-started.x,e.clientY-started.y)>4) drag = true;
       if (drag && !inPanel() && !path) {
+        if(siteShown() || !$('orbit-help').hidden) hideSite();
         const pinching = touches.size > 1;
         const before = pinching ? fingers(touches).dist : 0;
         if (!pinching) {
@@ -1383,6 +1691,7 @@
     }
     if (!p || !started || mode === 'detail') return;
     if (!drag && hypot(e.clientX-started.x,e.clientY-started.y) < 5) return;
+    if (!drag) setQuick(false);
     drag = true;
     if (!handsOn()) return;
     if (!stage.hasPointerCapture(e.pointerId)) stage.setPointerCapture(e.pointerId);
@@ -1409,13 +1718,21 @@
       if (drag) {
         lastMove = performance.now();
         if (e.timeStamp-p.t > 80 || e.type === 'pointercancel') stopDrift();
+      } else if (started && started.mode==='orbit' && mode==='orbit' && !started.target.closest('.pin') &&
+                 e.type==='pointerup' && e.timeStamp-started.time < 550 &&
+                 hypot(e.clientX-started.x,e.clientY-started.y)<=7) {
+        tapOrbit(e);
       } else if (started && started.mode === 'detail' && mode === 'detail' &&
         hypot(e.clientX-started.x,e.clientY-started.y)<=7 &&
         !started.target.closest('.pin') && e.type !== 'pointercancel') {
         if (!inRealm()) back();
-        else if (inPanel() || started.target===landmark) {
-          if (e.pointerType==='touch') lastTap={x:e.clientX,y:e.clientY,time:performance.now(),openedSheet:!inPanel()};
-          info(!inPanel());
+        else if (e.type==='pointerup' && e.timeStamp-started.time<550 && started.site===selected) {
+          if (e.pointerType==='touch') lastTap={x:e.clientX,y:e.clientY,time:performance.now(),openedSheet:!inPanel() && started.target===landmark};
+          if (inPanel()) info(false);
+          else if (started.ready && siteReady()) {
+            if(started.target===landmark || landmark.contains(started.target)) info(true,landmark);
+            else toggleSite();
+          }
         }
       }
       started = null;
@@ -1437,6 +1754,7 @@
     if (mode === 'detail') {
       if (inRealm() && !inPanel() && !path) {
         e.preventDefault();
+        hideSite();
         orbitSite.distance=clamp(orbitSite.distance*exp(clamp(e.deltaY,-140,140)*.0012),.81,1.58);
         movedSite();
       }
@@ -1449,36 +1767,8 @@
     else zoomBy(factor);
   }
   stage.addEventListener('wheel',wheelZoom,{ passive:false });
-  zoomSlider.parentElement.addEventListener('wheel',wheelZoom,{ passive:false });
-  stage.addEventListener('dblclick',e => {
-    if (mode === 'orbit' && !e.target.closest('button')) zoomBy(pose.zoom < 3 ? 1.68 : 1/pose.zoom,e.clientX,e.clientY);
-  });
-  $('zoom-in').onclick = () => { zoomBy(1.34); atlasSound.cue('zoom'); };
-  $('zoom-out').onclick = () => { zoomBy(1/1.34); atlasSound.cue('zoom','touch',.84); };
-  // Equal travel on the rail gives equal scale ratios, just like the wheel.
-  // Follow the rendered camera during a wheel gesture, pinch or reset flight.
-  let displayedZoom;
-  function syncZoom() {
-    const zoom = clamp(pose.zoom,minZoom,maxZoom);
-    if (zoom === displayedZoom) return;
-    displayedZoom = zoom;
-    const level = 100*log(zoom/minZoom)/zoomRange;
-    zoomSlider.valueAsNumber = level;
-    zoomSlider.style.setProperty('--level',level+'%');
-    zoomSlider.setAttribute('aria-valuetext',zoom.toFixed(2)+'×');
-    $('zoom-in').disabled = zoom >= maxZoom;
-    $('zoom-out').disabled = zoom <= minZoom;
-  }
-  zoomSlider.oninput = () => {
-    if (!handsOn()) return;
-    zoomGoal = null;
-    stopDrift(24000);
-    const level = zoomSlider.valueAsNumber/100;
-    pose.zoom = level === 1 ? maxZoom : minZoom*exp(level*zoomRange);
-    syncZoom();
-  };
   $('reset').onclick = () => explore();
-  $('catalog-toggle').onclick = () => catalog(!catalogOpen);
+  $('catalog-toggle').onclick = () => catalog(false);
   // Mobile browsers can suppress the click immediately following a flick.
   // Resolve a stationary single-finger tap on the map on pointer-up, and
   // consume its compatibility click if the browser sends one as well.
@@ -1495,7 +1785,7 @@
     e.preventDefault();
     e.stopImmediatePropagation();
   },true);
-  const tapButtons = ['reset','zoom-in','zoom-out','catalog-toggle','viewer-close','prev-frame','next-frame','fit'];
+  const tapButtons = ['reset','catalog-toggle','viewer-close','prev-frame','next-frame','fit'];
   for (const button of [...pins,...tapButtons.map($),...landing.querySelectorAll('button')]) {
     const isPin = button.classList.contains('pin');
     let press = null;
@@ -1520,9 +1810,8 @@
   function settings() {
     body.classList.toggle('still',still);
     if (still) { stopDrift(); panelMoving=false; }
-    $('motion').textContent = still ? translated('开启动效','Enable motion') : translated('减少动效','Less motion');
-    $('fullscreen').hidden = !document.fullscreenEnabled;
-    $('fullscreen').textContent = document.fullscreenElement ? translated('退出全屏','Exit full screen') : translated('全屏','Full screen');
+    $('motion-label').textContent = still ? translated('开启动效','Enable motion') : translated('减少动效','Less motion');
+    syncDisplayIcon();
   }
   function translate() {
     document.documentElement.lang = translated('zh-CN','en');
@@ -1545,9 +1834,8 @@
     }
     $('lang').textContent = translated('EN','中');
     works.forEach((work,i) => {
-      pins[i].querySelector('b').textContent = work.name[language];
-      pins[i].setAttribute('aria-label',translated('查看作品 · ','View work · ')+work.name[language]);
       entries[i].querySelector('span').textContent = work.name[language];
+      entries[i].querySelector('small').textContent = work.landing.region[language]+' · '+work.landing.place[language];
     });
     settings();
     syncJourney();
@@ -1565,73 +1853,15 @@
     if (address.protocol !== 'file:') history.replaceState(history.state,'',address.href);
     translate();
   };
-  const menuTrigger = $('menu-open');
-  let edgeTimer, leaveTimer, floatingMenu=false;
-  function openMenu(hover) {
-    if (menu.open || farewell.open || mode === 'detail' || viewer.open || touches.size || body.classList.contains('loading')) return;
-    catalog(false); clearHighlight(); stopDrift();
-    const current = mode === 'intro' ? $('menu-home') : $('menu-world');
-    menu.querySelector('[aria-current]')?.removeAttribute('aria-current');
-    current.setAttribute('aria-current','page');
-    menuTrigger.setAttribute('aria-expanded','true');
-    // Hover leaves the globe interactive. Explicit activation keeps native dialog focus and Escape.
-    floatingMenu = hover;
-    if (hover) {
-      menu.show();
-      menu.focus({ preventScroll:true });
-    } else menu.showModal();
-    menu.scrollTop = 0;
-  }
-  function cancelEdge() {
-    clearTimeout(edgeTimer);
-    edgeTimer = null;
-  }
-  function leaveMenu() {
-    cancelEdge();
-    if (menu.open && floatingMenu && !leaveTimer) {
-      leaveTimer = setTimeout(() => menu.close(),140);
-    }
-  }
-  document.addEventListener('pointermove',e => {
-    if (e.pointerType !== 'mouse') return;
-    if (menu.open) {
-      // Use the final width so the pointer can move into the panel as it slides in.
-      if (e.clientX > menu.offsetWidth) leaveMenu();
-      else {
-        clearTimeout(leaveTimer);
-        leaveTimer = null;
-      }
-    } else if (e.buttons || touches.size || (e.clientX > 8 && !menuTrigger.contains(e.target))) {
-      cancelEdge();
-    } else if (!edgeTimer) {
-      edgeTimer = setTimeout(() => {
-        edgeTimer = null;
-        openMenu(true);
-      },75);
-    }
-  });
-  document.addEventListener('pointerleave',leaveMenu);
-  window.addEventListener('blur',leaveMenu);
-  document.addEventListener('focusin',e => {
-    if (menu.open && floatingMenu && !menu.contains(e.target)) menu.close();
-  });
-  menu.onclose = () => {
-    clearTimeout(leaveTimer);
-    leaveTimer = null;
-    menuTrigger.setAttribute('aria-expanded','false');
-  };
-  menuTrigger.onclick = () => openMenu(false);
-  menu.querySelector('.menu-close').onclick = () => menu.close();
-  menu.onclick = e => { if (e.clientX > menu.offsetWidth) menu.close(); };
-  $('menu-home').onclick = () => { menu.close(); openHome(); };
-  $('menu-world').onclick = () => { menu.close(); explore(); };
+  $('menu-home').onclick = () => { dismissPanel(); openHome(); };
+  $('menu-world').onclick = () => { dismissPanel(); explore(); };
   $('menu-journey').onclick = () => {
-    menu.close();
+    dismissPanel();
     if (mode!=='orbit') explore({ instant:true });
     $('replay').click();
   };
   $('menu-catalog').onclick = () => {
-    menu.close();
+    dismissPanel();
     if (mode !== 'orbit') explore({ instant:true });
     catalog(true);
   };
@@ -1652,25 +1882,57 @@
     if (still && path) advance(1);
     if (still) film.transition?.cancel();
   });
-  $('fullscreen').onclick = async () => {
-    try {
-      if (document.fullscreenElement) await document.exitFullscreen();
-      else await document.documentElement.requestFullscreen();
-    } catch { $('fullscreen').hidden = true; }
-  };
-  document.addEventListener('fullscreenchange',settings);
+  // Browser edition only. Read the document's actual state, including exits via Escape.
+  const displayButtons=[$('intro-screen'),$('orbit-screen'),$('site-screen')];
+  const displayRoot=document.documentElement;
+  const displayActive=()=>!!(document.fullscreenElement || document.webkitFullscreenElement || document.webkitIsFullScreen);
+  const enterDisplay=displayRoot.requestFullscreen || displayRoot.webkitRequestFullscreen;
+  const leaveDisplay=document.exitFullscreen || document.webkitExitFullscreen;
+  let displayTimeout=0;
+  function syncDisplayIcon(){
+    const full=displayActive();
+    const label=full ? translated('退出全屏','Exit full screen') : translated('进入全屏','Enter full screen');
+    for(const button of displayButtons){
+      button.setAttribute('aria-label',label);
+      button.classList.toggle('is-full',full);
+    }
+  }
+  function displayChanged(){
+    clearTimeout(displayTimeout);
+    displayTimeout=0;
+    syncDisplayIcon();
+  }
+  function displayDenied(){
+    if(!displayTimeout)return;
+    displayChanged();
+    notice(translated('当前浏览器无法切换全屏，请使用支持全屏的浏览器。','Full screen is unavailable in this browser.'));
+  }
+  function toggleDisplay(){
+    if(displayTimeout)return;
+    displayTimeout=setTimeout(displayDenied,2600);
+    try{
+      const full=displayActive();
+      const action=full ? leaveDisplay : enterDisplay;
+      if(!action)return displayDenied();
+      // Request in the tap handler, before user activation expires.
+      const pending=action.call(full ? document : displayRoot);
+      if(pending?.then)pending.then(displayChanged,displayDenied);
+    }catch{displayDenied();}
+  }
+  const installedDisplay=location.hostname==='appassets.androidplatform.net'||!!navigator.standalone || matchMedia('(display-mode: standalone)').matches;
+  for(const button of displayButtons){
+    if(installedDisplay)button.hidden=true;
+    else button.addEventListener('click',toggleDisplay);
+  }
+  for(const type of ['fullscreenchange','webkitfullscreenchange'])document.addEventListener(type,displayChanged);
+  for(const type of ['fullscreenerror','webkitfullscreenerror'])document.addEventListener(type,displayDenied);
+  window.addEventListener('pageshow',displayChanged);
   document.addEventListener('pointerdown',e => {
-    cancelEdge();
-    if (menu.open && !menu.contains(e.target)) menu.close();
-    if (catalogOpen && !e.target.closest('.dock')) catalog(false);
+
+    if (catalogOpen && !e.target.closest('.dock') && !stage.contains(e.target)) catalog(false);
   });
   document.addEventListener('keydown',e => {
-    if (menu.open && e.key === 'Escape' && floatingMenu) {
-      e.preventDefault();
-      menu.close();
-      return;
-    }
-    if (!world || e.altKey || e.metaKey || e.ctrlKey || menu.open || farewell.open) return;
+    if (!world || e.altKey || e.metaKey || e.ctrlKey || menu.open || farewell.open || siteOptions.open) return;
     if (viewer.open) {
       if (e.key === 'ArrowRight' || e.key === 'ArrowLeft') drawFrame(e.key === 'ArrowRight' ? 1 : -1);
       if (e.key === '+' || e.key === '=') imageZoom(film.scale*1.28);
@@ -1678,13 +1940,22 @@
       return;
     }
     const key = e.key;
+    if (mode==='orbit' && key==='Tab' && !catalogOpen && !book.open && !quick.classList.contains('shown')) {
+      e.preventDefault();
+      setQuick(true);
+      (e.shiftKey?$('reset'):menuTrigger).focus({preventScroll:true});
+      return;
+    }
+    if(siteReady() && key==='Tab' && !siteShown()) {
+      e.preventDefault(); showSite();
+      $(e.shiftKey?'after':'lift').focus({preventScroll:true}); return;
+    }
     if (key.toLowerCase()==='i' && inRealm() && !landing.inert) {
       e.preventDefault(); info(true); return;
     }
     if (e.target===landing && (key==='Enter'||key===' ')) { e.preventDefault();showViewer();return; }
-    if (e.target === zoomSlider && (key.startsWith('Arrow') || key === 'Home' || key === 'End')) return;
     if (key === 'Escape') {
-      if (catalogOpen) { catalog(false); $('catalog-toggle').focus(); }
+      if (quick.classList.contains('shown')) { catalog(false); $('menu-open').focus(); }
       else if (mode === 'detail') inRealm() && inPanel() ? info(false) : back();
       else if (mode === 'orbit') openHome();
     } else if (catalogOpen && (key === 'ArrowDown' || key === 'ArrowUp')) {
@@ -1745,19 +2016,6 @@
   // During sustained slow movement, shrink only the GPU drawing buffer.
   // Keep CSS hit areas and image resolution intact. Ignore deliberate idle
   // throttling, shader startup and the first frame after a tab switch.
-  let slowFrames = 0, renderScale = 1;
-  function adaptRenderScale(ms,active) {
-    if (!portable || world.renderer !== 'webgl2' || viewer.open || menu.open || still ||
-        !(active || inRealm()) || ms>250) {
-      slowFrames = 0;
-      return;
-    }
-    slowFrames = ms>41 ? slowFrames+1 : max(0,slowFrames-2);
-    if (slowFrames>=18 && renderScale>.65) {
-      env.renderScale = renderScale = max(.65,renderScale*.8);
-      slowFrames = 0;
-    }
-  }
   // A free zoom over an artwork should resolve the same fine ground as a
   // click. Request only the nearby tile, after inertial travel has settled.
   function resolveTerrain(camera) {
@@ -1778,13 +2036,13 @@
     requestAnimationFrame(tick);
     if (document.hidden) { prev = 0; return; }
     const ms = prev ? now-prev : 16.67;
-    const active = path || zoomGoal || touches.size || zoomSlider.matches(':active') || abs(inertia.x)+abs(inertia.y) > .1;
+    const active = path || zoomGoal || touches.size || abs(inertia.x)+abs(inertia.y) > .1;
     const handHeld = portable && navigator.maxTouchPoints>0 && coarsePointer.matches;
     const minStep = (active || (inRealm() && !still && !viewer.open && !menu.open)) ? (world.renderer === 'canvas' ? 28
-      : handHeld ? (touches.size || zoomGoal ? 14 : 29) : 6)
+      : handHeld ? (touches.size || zoomGoal ? 14 : path ? Immersion.step() : 29) : 6)
       : viewer.open || menu.open || still ? 91 : world.renderer === 'canvas' ? 62 : 25;
     if (prev && ms < minStep) return;
-    adaptRenderScale(ms,active);
+    if(world.renderer==='webgl2')Immersion.adapt(ms,still?'':path?.kind,env);
     prev = now;
     const dt = clamp(ms/1000,.001,.068);
     if (!still && !menu.open && !viewer.open) {
@@ -1793,6 +2051,11 @@
       env.mouseY = mix(env.mouseY,look.y,1-exp(-dt*3));
     }
     if (path) {
+      const pending=path.to.shot;
+      if(path.kind==='visit' && pending?.model && !pending.instant && now-path.start>path.duration*.45 && world.waiting(pending.id)){
+        const lag=Math.min(ms*.78,now-path.start-path.duration*.45);
+        path.start+=lag;pending.start+=lag;
+      }
       const progress = clamp((now-path.start)/path.duration);
       advance(progress);
     } else if (farewell.open) {
@@ -1821,7 +2084,7 @@
   }
   function paint(now,resolve) {
     if (mode === 'intro' || mode === 'orbit') atlasSound.drawMeter(mode);
-    if (mode === 'orbit') syncZoom();
+
     const camera = getCamera();
     if (resolve) resolveTerrain(camera);
     if (!viewer.open) {

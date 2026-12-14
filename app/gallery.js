@@ -23,6 +23,11 @@ const onEarth = work => 'index.html'+label('','?lang=en')+'#work/'+pad(work.id);
 const profileIndex = Math.max(0,series.findIndex(work=>work.id===8));
 const rich = typeof AtlasMotion !== 'undefined';
 const portable = document.documentElement.dataset.mobile === 'true';
+if(!CSS.supports('width:1cqw') && window.ResizeObserver){
+  new ResizeObserver(([entry])=>{
+    $('photo').style.setProperty('--photo-height',entry.contentRect.height+'px');
+  }).observe($('photo'));
+}
 const motion = rich ? AtlasMotion.create($('photo'),$('viewer')) : null;
 const lens=rich ? AtlasMotion.lens($('photo'),motion,$('archive-zoom')) : null;
 if (!rich) { $('archive-zoom').hidden=true; $('photo').style.touchAction='pinch-zoom'; }
@@ -76,7 +81,6 @@ function select(s){
   $('title').textContent=info.name[lang];
   $('subtitle').textContent=info.name[1-lang];
   $('coordinates').textContent=degrees(info.lat,'N','S')+'   '+degrees(info.lon,'E','W');
-  $('locate').href=onEarth(info);
   $('view-label').textContent=info.frames.length>1 ? label('查看系列','View series') : label('查看全幅','Full image');
   $('heading').classList.toggle('long-name',info.name[lang].length>(lang?17:7));
   $('index').textContent=pad(active+1);
@@ -136,11 +140,6 @@ function drawGrid(){
     alternate.textContent=series[s].name[1-lang];
     heading.append(nameOf(s),alternate);
     btn.append(heading);
-    if (series[s].frames.length>1){
-      const mark=create('span','frame-number');
-      mark.textContent=pad(f+1)+' / '+pad(series[s].frames.length);
-      btn.append(mark);
-    }
     btn.append($('view').querySelector('svg').cloneNode(true));
   });
 }
@@ -225,8 +224,8 @@ function route(){
   window.scrollTo(0,0);
 }
 function fullscreenState(){
-  const enabled=!!document.fullscreenElement;
-  $('fullscreen').hidden=!document.fullscreenEnabled;
+  const enabled=!!(document.fullscreenElement||document.webkitFullscreenElement);
+  $('fullscreen').hidden=location.hostname==='appassets.androidplatform.net'||!!navigator.standalone||matchMedia('(display-mode: standalone)').matches||!(document.fullscreenEnabled || document.webkitFullscreenEnabled);
   $('fullscreen').setAttribute('aria-label',enabled?label('退出全屏','Exit full screen'):label('全屏','Full screen'));
   $('fullscreen').querySelector('use').setAttribute('href',enabled?'#shrink':'#expand');
 }
@@ -280,11 +279,13 @@ $('language').onclick=()=>{
 };
 $('fullscreen').onclick=async()=>{
   try {
-    if(document.fullscreenElement) await document.exitFullscreen();
-    else await document.documentElement.requestFullscreen();
+    const el=document.documentElement;
+    if(document.fullscreenElement||document.webkitFullscreenElement) await (document.exitFullscreen||document.webkitExitFullscreen).call(document);
+    else await (el.requestFullscreen||el.webkitRequestFullscreen).call(el);
   } catch { $('fullscreen').hidden=true; }
 };
 document.addEventListener('fullscreenchange',fullscreenState);
+document.addEventListener('webkitfullscreenchange',fullscreenState);
 $('prev').onclick=()=>select(active-1);
 $('nextSeries').onclick=()=>select(active+1);
 $('view').onclick=()=>show(all.filter(pair=>pair[0]===featured[active]),0);

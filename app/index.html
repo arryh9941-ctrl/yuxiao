@@ -1,6 +1,7 @@
 <!doctype html>
 <html lang="zh-CN" data-mobile="true" data-audio="mobile">
 <head>
+  <script defer src="atlas/immersion.js"></script>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
   <meta name="theme-color" content="#0a191b">
@@ -33,6 +34,20 @@
 </head>
 <body data-mode="intro" class="loading">
   <svg class="symbols" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+    <symbol id="ico-library" viewBox="0 0 24 24"><rect x="3.2" y="3.2" width="7" height="7" rx="2.2"/><rect x="13.8" y="3.2" width="7" height="7" rx="2.2"/><rect x="3.2" y="13.8" width="7" height="7" rx="2.2"/><rect x="13.8" y="13.8" width="7" height="7" rx="2.2"/></symbol>
+<symbol id="ico-frames" viewBox="0 0 24 24"><rect x="2.6" y="6.5" width="18.8" height="14.4" rx="3.4"/><circle cx="15.7" cy="11.2" r="1"/><path d="M6.8 3.2h10.4M3.2 17.6l4.5-4.4q1.2-1.1 2.4 0l4.9 4.7 2-2q1.1-1 2.1 0l1.9 1.9"/></symbol>
+<symbol id="ico-path" viewBox="0 0 24 24"><path d="M3.1 6v4h4m-3.7-.7a9 9 0 1 1 .7 7.1M12 7v5l3.3 2.2"/></symbol>
+<symbol id="ico-adjust" viewBox="0 0 24 24"><path d="M4 7h4 M12 7h8 M4 17h8 M16 17h4 M8 7a2 2 0 1 0 4 0a2 2 0 1 0-4 0 M12 17a2 2 0 1 0 4 0a2 2 0 1 0-4 0"/></symbol>
+<symbol id="ico-home" viewBox="0 0 24 24"><path d="M3.7 10.4q0-1.1.9-1.8l6-5a2.2 2.2 0 0 1 2.8 0l6 5q.9.7.9 1.8v7.9a2.5 2.5 0 0 1-2.5 2.5h-2.9v-5.5a1.6 1.6 0 0 0-1.6-1.6h-2.6a1.6 1.6 0 0 0-1.6 1.6v5.5H6.2a2.5 2.5 0 0 1-2.5-2.5z"/></symbol>
+<symbol id="ico-center" viewBox="0 0 24 24"><path d="M12 2v5 M12 17v5 M2 12h5 M17 12h5 M4.5 12a7.5 7.5 0 1 1 15 0a7.5 7.5 0 1 1-15 0"/></symbol>
+<symbol id="ico-right" viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></symbol>
+<symbol id="ico-back" viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></symbol>
+<symbol id="ico-archive" viewBox="0 0 24 24"><path d="M3 5h18v4H3z M5 9v11h14V9 M10 13h4"/></symbol>
+<symbol id="ico-user" viewBox="0 0 24 24"><path d="M8 8a4 4 0 1 0 8 0a4 4 0 1 0-8 0 M4 20a8 6 0 0 1 16 0"/></symbol>
+    <symbol id="ico-audio" viewBox="0 0 24 24"><path d="M3 10v4m4.5-9v14M12 2v20m4.5-15v10M21 9v6"/></symbol>
+<symbol id="ico-moving" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M10 8.3l5.8 3.7-5.8 3.7z"/></symbol>
+<symbol id="ico-help" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M9 9a3 3 0 0 1 6 0c0 2.4-3 2.5-3 4.6M12 17v.1"/></symbol>
+<symbol id="ico-credits" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="4"/><path d="M7.5 8.2h9M7.5 12h9M7.5 15.8H13"/></symbol>
     <symbol id="arrow" viewBox="0 0 32 20"><path d="M1 10h29M21 2l9 8-9 8"/></symbol>
     <symbol id="out" viewBox="0 0 24 24"><path d="M5 19 19 5M5 5h14v14"/></symbol>
     <symbol id="close" viewBox="0 0 24 24"><path d="m4 4 16 16m0-16L4 20"/></symbol>
@@ -82,7 +97,7 @@
         <i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i>
       </button>
       <button id="lang" data-label="Switch to English|切换到中文">EN</button>
-      <a data-page="works" href="portfolio.html#works"><span data-zh="精选作品" data-en="Works"></span><svg><use href="#out"/></svg></a>
+      <button type="button" class="screen-toggle" id="intro-screen" aria-label="进入全屏"><svg viewBox="0 0 24 24" aria-hidden="true"><path class="expand" d="M4 9V4h5 M15 4h5v5 M20 15v5h-5 M9 20H4v-5"/><path class="contract" d="M4 9h5V4 M15 4v5h5 M20 15h-5v5 M9 20v-5H4"/></svg></button>
     </div>
   </header>
   <section id="intro" aria-labelledby="heading">
@@ -95,30 +110,23 @@
     </h1>
   </section>
   <section id="controls" data-label="地球控制|Globe controls" inert>
-    <p id="hint"><span data-zh="拖动旋转 · 点选圆点查看作品" data-en="Drag to rotate · Select a point"></span></p>
+    <p id="hint"><span data-zh="轻触空白显隐图标　·　轻触圆点探索" data-en="Tap space for controls · Tap a dot to explore">轻触空白显隐图标　·　轻触圆点探索</span></p>
     <div class="dock">
-      <div id="catalog" inert>
-        <div class="catalog-head"><span data-zh="作品目录" data-en="Works"></span><span id="catalog-count"></span></div>
-        <nav id="work-list" data-label="按作品定位|Find artwork"></nav>
+      <div id="quick" class="drawer" aria-hidden="true" inert>
+        <div id="catalog" inert>
+          <div class="catalog-head"><span data-zh="作品目录" data-en="Works">作品目录</span><span id="catalog-count"></span></div>
+          <nav id="work-list" data-label="按作品定位|Find artwork"></nav>
+        </div>
+        <button id="catalog-toggle" aria-expanded="false" aria-controls="catalog" data-label="关闭目录|Close works"><svg aria-hidden="true" class="orbit-icon"><use href="#close"/></svg></button>
+        <button id="reset" data-label="视角复位|Reset view"><svg aria-hidden="true" class="orbit-icon"><use href="#ico-center"/></svg></button>
       </div>
-      <button id="catalog-toggle" class="cream" aria-expanded="false" aria-controls="catalog">
-        <i><svg><use href="#world"/></svg></i>
-        <span data-zh="作品目录" data-en="Explore works"></span>
-        <svg class="chevron"><use href="#up"/></svg>
-      </button>
-      <button id="replay" class="cream" hidden><svg><use href="#spark"/></svg><span data-zh="回望旅程" data-en="Your journey"></span><small id="trip-meter"></small></button>
     </div>
-    <div class="zoom" role="group" data-label="地球缩放|Globe zoom">
-      <button id="zoom-in" data-label="放大|Zoom in"><svg><use href="#plus"/></svg></button>
-      <input id="zoom-slider" type="range" min="0" max="100" step="any" aria-orientation="vertical" data-label="缩放地球|Zoom globe">
-      <button id="zoom-out" data-label="缩小|Zoom out"><svg><use href="#minus"/></svg></button>
-    </div>
+    <button hidden id="replay" aria-hidden="true"><small id="trip-meter"></small></button>
     <div id="orbit-right">
-      <span id="position" aria-hidden="true"></span>
-      <button id="reset" data-label="复位地球|Reset view"><svg><use href="#needle"/></svg></button>
       <button id="sound" class="wave-button" type="button" aria-pressed="false" data-label="音乐与环境声|Music and ambience">
         <i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i>
       </button>
+      <button type="button" class="screen-toggle" id="orbit-screen" aria-label="进入全屏"><svg viewBox="0 0 24 24" aria-hidden="true"><path class="expand" d="M4 9V4h5 M15 4h5v5 M20 15v5h-5 M9 20H4v-5"/><path class="contract" d="M4 9h5V4 M15 4v5h5 M20 15h-5v5 M9 20v-5H4"/></svg></button>
     </div>
   </section>
   <dialog id="farewell" aria-labelledby="farewell-title">
@@ -153,36 +161,31 @@
     </article>
   </dialog>
   <div id="visit-notice" role="status" hidden></div>
-  <section id="landing" aria-labelledby="realm-name" inert>
-    <div id="site-tools">
-      <span id="orbit-help" hidden data-zh="点击地标查看资料 · 拖动环顾" data-en="Tap for details · Drag to look around"></span>
-      <button id="reset-site" hidden data-zh="恢复视角" data-en="Reset view" aria-keyshortcuts="Home"></button>
-    </div>
-    <div class="rim">
-      <button id="lift"><svg class="reverse"><use href="#arrow"/></svg><span data-zh="返回地球" data-en="Back to Earth"></span></button>
-      <div><button id="listening-here" hidden type="button">耳机</button>
-          <button id="realm-lang">EN</button>
-        <button class="wave-button" aria-pressed="false" data-label="音乐与环境声|Music and ambience"><i></i><i></i><i></i><i></i><i></i></button>
+  <section id="landing" aria-labelledby="site-place" inert>
+    <span id="orbit-help" hidden role="status" data-zh="轻触建筑看作品　·　轻触空白显隐界面" data-en="Tap building for art · Tap space to toggle UI"></span>
+    <div id="site-head">
+      <button id="lift" data-label="返回地球|Back to Earth"><svg viewBox="0 0 24 24" class="scene-symbol" aria-hidden="true"><path d="M14.5 4.5 7 12l7.5 7.5"/></svg></button>
+      <div><button class="wave-button" aria-pressed="false" data-label="音乐与环境声|Music and ambience"><i></i><i></i><i></i><i></i><i></i></button>
+        <button id="site-more" aria-expanded="false" aria-controls="site-options" aria-haspopup="dialog" data-label="更多操作|More options"><svg viewBox="0 0 24 24" class="scene-symbol" aria-hidden="true"><path d="M5 12h.02M12 12h.02M19 12h.02"/></svg></button>
+      <button type="button" class="screen-toggle" id="site-screen" aria-label="进入全屏"><svg viewBox="0 0 24 24" aria-hidden="true"><path class="expand" d="M4 9V4h5 M15 4h5v5 M20 15v5h-5 M9 20H4v-5"/><path class="contract" d="M4 9h5V4 M15 4v5h5 M20 15h-5v5 M9 20v-5H4"/></svg></button>
       </div>
     </div>
-    <div class="legend">
+    <div class="legend" id="site-foot">
       <div class="cue"><span></span><b id="realm-score"></b><span></span></div>
-      <h2 id="realm-name" aria-live="polite"></h2>
-      <button id="watch" class="action"><span data-zh="查看作品" data-en="View artwork"></span><svg><use href="#arrow"/></svg></button>
-    </div>
-    <div class="rail">
-      <div class="traverse">
-        <button id="before" data-label="上一件|Previous work"><svg class="reverse"><use href="#arrow"/></svg></button>
-        <span id="bearing"></span>
-        <button id="after" data-label="下一件|Next work"><svg><use href="#arrow"/></svg></button>
-      </div>
+      <h2 id="realm-name" aria-live="polite" aria-labelledby="site-place">
+        <button id="before" data-label="上一个地标|Previous landmark"><svg viewBox="0 0 24 24" class="scene-symbol" aria-hidden="true"><path d="M14.5 4.5 7 12l7.5 7.5"/></svg></button><span id="site-place"></span><button id="after" data-label="下一个地标|Next landmark"><svg viewBox="0 0 24 24" class="scene-symbol" aria-hidden="true"><path d="M9.5 4.5 17 12l-7.5 7.5"/></svg></button>
+      </h2>
     </div>
   </section>
-  <section id="detail" role="dialog" aria-labelledby="work-name" inert>
+  <dialog id="site-options" class="site-tools" data-label="更多操作|More options">
+    <button id="reset-site" hidden aria-keyshortcuts="Home"><svg viewBox="0 0 24 24" class="scene-symbol" aria-hidden="true"><path d="M3 4v6h6 M3.5 9a9 9 0 1 1 0 6"/></svg><span data-zh="恢复视角" data-en="Reset view"></span></button>
+    <button id="realm-lang"><svg viewBox="0 0 24 24" class="scene-symbol" aria-hidden="true"><path d="M3 12h18 M12 3c-5 4-5 14 0 18 5-4 5-14 0-18"/><circle cx="12" cy="12" r="9"/></svg><span data-zh="切换语言" data-en="Language"></span><small id="site-language"></small></button>
+    <button id="listening-here" hidden type="button"></button>
+  </dialog>
+  <section id="detail" tabindex="-1" role="dialog" aria-labelledby="work-name" inert>
     <div class="paper-top">
       <span class="folio"><span data-zh="作品" data-en="Work"></span> <b id="folio"></b> / <span id="folio-count"></span></span>
       <button class="wave-button" aria-pressed="false" data-label="音乐与环境声|Music and ambience"><i></i><i></i><i></i><i></i><i></i><span id="score-title" hidden></span></button>
-      <button id="detail-close" data-label="返回地球|Back to Earth"><svg><use href="#close"/></svg></button>
     </div>
     <div id="sheet-body">
       <div id="article">
@@ -199,30 +202,30 @@
       </div>
       <div class="paper-bottom">
         <div class="switch">
-          <button id="prev-work"><svg class="reverse"><use href="#arrow"/></svg><span data-zh="上一件" data-en="Previous"></span></button>
-          <button id="next-work"><span data-zh="下一件" data-en="Next"></span><svg><use href="#arrow"/></svg></button>
+          <button type="button" id="prev-work" data-label="上一件作品|Previous work"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14.5 4.5 7 12l7.5 7.5"/></svg></button>
+          <button type="button" id="next-work" data-label="下一件作品|Next work"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9.5 4.5 17 12l-7.5 7.5"/></svg></button>
         </div>
-        <button id="view" class="action"><span data-zh="查看全幅" data-en="View full image"></span><svg><use href="#out"/></svg></button>
       </div>
     </div>
   </section>
-  <dialog id="menu" aria-labelledby="menu-title">
-    <div class="paper-top">
-      <span id="menu-title">YUXIAO <span data-zh="余萧" data-en="Portfolio"></span></span>
-      <button class="menu-close" data-label="关闭菜单|Close menu"><svg><use href="#close"/></svg></button>
-    </div>
-    <div class="menu-body">
-      <nav>
-        <button id="menu-home" data-zh="回到开场" data-en="Introduction"></button>
-        <button id="menu-world" data-zh="探索地球" data-en="Explore Earth"></button>
-        <button id="menu-journey" data-zh="探索足迹" data-en="Field journal" hidden></button>
-        <button id="menu-catalog" data-zh="作品目录" data-en="Works"></button>
-        <a data-page="works" href="portfolio.html#works" data-zh="精选作品" data-en="Selected works"></a>
-        <a data-page="archive" href="portfolio.html#archive" data-zh="影像档案" data-en="Archive"></a>
-        <a data-page="about" href="portfolio.html#about" data-zh="关于我" data-en="About Yuxiao"></a>
-      </nav>
+  <dialog id="menu" class="drawer" data-label="菜单|Menu">
+    <nav id="main-menu">
+      <button id="menu-catalog"><svg aria-hidden="true" class="orbit-icon"><use href="#ico-library"/></svg><span data-zh="作品目录" data-en="Works">作品目录</span></button>
+      <a data-page="works" href="portfolio.html#works"><svg aria-hidden="true" class="orbit-icon"><use href="#ico-frames"/></svg><span data-zh="精选作品" data-en="Selected works">精选作品</span><svg aria-hidden="true" class="orbit-icon"><use href="#out"/></svg></a>
+      <button id="menu-journey"><svg aria-hidden="true" class="orbit-icon"><use href="#ico-path"/></svg><span data-zh="回望旅程" data-en="Your journey">回望旅程</span><small id="progress-count"></small></button>
+      <button id="menu-more" aria-controls="more-menu" aria-expanded="false"><svg aria-hidden="true" class="orbit-icon"><use href="#ico-adjust"/></svg><span data-zh="更多设置" data-en="More settings">更多设置</span><svg aria-hidden="true" class="orbit-icon"><use href="#ico-right"/></svg></button>
+      <button id="menu-home"><svg aria-hidden="true" class="orbit-icon"><use href="#ico-home"/></svg><span data-zh="回到开场" data-en="Introduction">回到开场</span></button>
+      <button id="menu-world"><svg aria-hidden="true" class="orbit-icon"><use href="#world"/></svg><span data-zh="探索地球" data-en="Explore Earth">探索地球</span></button>
+    </nav>
+    <section id="more-menu" hidden>
+      <button id="menu-back" data-label="返回菜单|Back to menu"><svg aria-hidden="true" class="orbit-icon"><use href="#ico-back"/></svg><span data-zh="更多设置" data-en="More settings">更多设置</span></button>
       <div class="menu-end">
-        <label class="listening-row">
+        <a data-page="archive" href="portfolio.html#archive"><svg aria-hidden="true" class="orbit-icon"><use href="#ico-archive"/></svg><span data-zh="影像档案" data-en="Archive">影像档案</span><svg aria-hidden="true" class="orbit-icon"><use href="#out"/></svg></a>
+        <a data-page="about" href="portfolio.html#about"><svg aria-hidden="true" class="orbit-icon"><use href="#ico-user"/></svg><span data-zh="关于我" data-en="About Yuxiao">关于我</span><svg aria-hidden="true" class="orbit-icon"><use href="#out"/></svg></a>
+        <button id="menu-lang"><svg aria-hidden="true" class="orbit-icon"><use href="#world"/></svg><span data-zh="切换语言" data-en="Language">切换语言</span><small><span data-zh="English" data-en="中文">English</span></small></button>
+        <details id="audio-options">
+          <summary><svg class="orbit-icon" aria-hidden="true"><use href="#ico-audio"/></svg><span data-zh="声音与混音" data-en="Sound and mix">声音与混音</span><svg aria-hidden="true" class="orbit-icon"><use href="#ico-right"/></svg></summary>
+          <label class="listening-row">
           <span data-zh="声音输出" data-en="Playback">声音输出</span>
           <select id="listening">
             <option value="phones" data-zh="耳机空间声" data-en="Spatial headphones">耳机空间声</option>
@@ -262,10 +265,17 @@
           <input id="cue-level" type="range" min="0" max="100" value="30">
           <output for="cue-level">30%</output>
         </label>
-        <p data-zh="拖动旋转，滚轮或双指缩放。落地后可用 WASD 环看，Home 复位。标点取自传说、人物来历或画面意境。" data-en="Drag to rotate. Scroll or pinch to zoom. At a site use WASD to orbit and Home to reset. Locations reflect legends, character origins or artistic choices."></p>
-        <div><button id="motion"></button><button id="fullscreen"></button><a href="atlas/credits.html" target="_blank" rel="noopener" data-zh="素材来源" data-en="Credits"></a></div>
+        </details>
+        <button id="motion"><svg class="orbit-icon" aria-hidden="true"><use href="#ico-moving"/></svg><span id="motion-label"></span></button>
+        <details id="how-to">
+          <summary><svg class="orbit-icon" aria-hidden="true"><use href="#ico-help"/></svg><span data-zh="操作帮助" data-en="Gestures">操作帮助</span><svg aria-hidden="true" class="orbit-icon"><use href="#ico-right"/></svg></summary>
+          <p><span data-zh="单指轻滑旋转地球，双指开合缩放。双击地球放大，再次双击还原。" data-en="Drag to rotate. Pinch or double-tap Earth to zoom. Double-tap again to return.">单指轻滑旋转地球，双指开合缩放。双击地球放大，再次双击还原。</span></p>
+          <p><span data-zh="轻触圆点进入地标。带数字的圆点汇集了相邻作品，轻触即可选择。轻触空白可显示或隐藏菜单、声音和复位图标。作品目录在左上角菜单内。进入地标后，轻触建筑看作品，轻触空白显示或隐藏地名和按钮，拖动环顾，双指缩放。" data-en="Tap a dot to visit, or a group to choose a work. Tap empty space to show or hide Menu, Sound and Reset. Open Works from the menu. Tap a landmark for art, or tap empty space to show or hide the place name and controls. Drag to look around and pinch to zoom.">轻触圆点进入地标。带数字的圆点汇集了相邻作品，轻触即可选择。轻触空白处打开目录和复位工具。</span></p>
+          <p><span data-zh="落地后轻滑环看。标点取自传说、人物来历或画面意境。" data-en="Drag to look around a site. Locations reflect legends, character origins or artistic choices.">落地后轻滑环看。标点取自传说、人物来历或画面意境。</span></p>
+        </details>
+        <a href="atlas/credits.html" target="_blank" rel="noopener"><svg class="orbit-icon" aria-hidden="true"><use href="#ico-credits"/></svg><span data-zh="素材来源" data-en="Credits">素材来源</span><svg aria-hidden="true" class="orbit-icon"><use href="#out"/></svg></a>
       </div>
-    </div>
+    </section>
   </dialog>
   <dialog id="viewer" aria-labelledby="viewer-title">
     <div id="lightbox"><img id="original" draggable="false" alt=""></div>

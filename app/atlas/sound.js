@@ -32,12 +32,13 @@ const atlasField = (() => {
     label();
   }
   function restore() {
-    try { change(localStorage.getItem(setting) || mode); } catch { change(mode); }
+    try { change(localStorage.getItem(setting) || (Immersion.speaker?'stereo':'phones')); } catch { change(mode); }
   }
   let frame = {id:0,turn:0,pitch:0,distance:1,x:0,y:0,open:false,focus:1};
   restore();
   window.addEventListener('storage',e=>{ if(e.key===setting) change(e.newValue); });
   window.addEventListener('pageshow',restore);
+  window.addEventListener('atlas-output',restore);
   if (control) control.onchange = () => change(control.value,true);
   if (here) here.onclick = () => change(mode==='phones'?'stereo':'phones',true);
   for (const k of axes) {
@@ -124,6 +125,8 @@ const atlasField = (() => {
       while (q.length) {
         if (signal.aborted) throw Error('Cancelled');
         const key=q.shift();
+        if(key!=='rest' && key!=='bass')await new Promise(resolve=>setTimeout(resolve,18));
+        if(signal.aborted)throw Error('Cancelled');
         const buf=await read('spatial-'+id+'-'+key,'stem',signal);
         if (signal.aborted) throw Error('Cancelled');
         const channels=(key==='focus'||key==='air')?1:2;
@@ -133,7 +136,8 @@ const atlasField = (() => {
       }
     }
     try {
-      await Promise.all([loadPart(),loadPart()]);
+      if((navigator.hardwareConcurrency||8)<=4)await loadPart();
+      else await Promise.all([loadPart(),loadPart()]);
     } catch (error) {
       q.length=0;
       throw error;
@@ -179,7 +183,8 @@ const atlasField = (() => {
       level, source:rest, start:start-position,
       gains() {
         const t=ctx.currentTime;
-        const set=(g,v) => first ? g.gain.value=v : g.gain.setTargetAtTime(v,t,gentle ? .55 : .113);
+        const db=Immersion.speaker?({1:.3,6:.3,7:.2}[s.id]||0):0;
+        const set=(g,v)=>{const target=g===room?v:v*Math.pow(10,db/20);if(first)g.gain.value=target;else g.gain.setTargetAtTime(target,t,gentle?.55:.113);};
         if (gentle) {
           const level=full ? .84 : panel ? .92 : 1;
           set(music,pref('music')*level);
@@ -267,7 +272,8 @@ const atlasField = (() => {
     }
     guard.curve=table;
     guard.oversample='4x';
-    master.connect(limit).connect(guard).connect(ctx.destination);
+    Immersion.mix(ctx,master,limit);
+    limit.connect(guard).connect(ctx.destination);
   }
   return {label,camera,load,supports,object,play,out,hit:id=>sites[id]?.hit ?? .88};
 })();
@@ -422,7 +428,7 @@ const atlasSound = (() => {
     if (!fx) {
       fx = ctx.createGain();
       fx.gain.value = preference();
-      fx.connect(master);
+      fx.connect(Immersion.bus(ctx,master,'cue',-.35));
     }
     return fx;
   }
@@ -631,7 +637,7 @@ const atlasSound = (() => {
         if(buffer.numberOfChannels!==2 || Math.abs(buffer.duration-96)>.2) throw Error('Invalid sky loop');
         skyBus=ctx.createGain();
         skyBus.gain.value=0;
-        skyBus.connect(master);
+        skyBus.connect(Immersion.bus(ctx,master,'orbit',1));
         skySource=ctx.createBufferSource();
         skySource.buffer=buffer;
         skySource.loop=true;
@@ -888,7 +894,7 @@ const atlasSound = (() => {
     scene = ctx.createBiquadFilter();
     sceneGain = ctx.createGain();
     sceneGain.gain.value = 0;
-    source.connect(scene).connect(sceneGain).connect(master);
+    source.connect(scene).connect(sceneGain).connect(Immersion.bus(ctx,master,'air',-.9));
     source.start();
     tone = ctx.createGain();
     tone.gain.value = .53;
