@@ -503,6 +503,7 @@ const atlasSound = (() => {
   function loadBank(name) {
     return new Promise((resolve,reject)=>{
       const tag=document.createElement('script');
+      tag.fetchPriority='low';
       tag.src='atlas/'+name+'.js';
       const timer=setTimeout(()=>finish(false),18000);
       function finish(ok){
@@ -654,57 +655,99 @@ const atlasSound = (() => {
   // asset server is not a Range server, so keep its synchronized Web Audio mix.
   const bundled=location.hostname==='appassets.androidplatform.net';
   const canStream=()=>compactAudio && !bundled && !!ctx.createMediaElementSource;
+  // Keep the official Pages stream alive. If it queues behind terrain, try
+  // exactly the same MP3 at the immutable public GitHub revision. Only the
+  // winning source is ever connected to the output.
   function streamTrack(name,level,offset,ready,recover) {
-    const element=new Audio();
-    element.preload='auto';
-    element.loop=true;
-    element.setAttribute('playsinline','');
-    const source=ctx.createMediaElementSource(element);
-    source.connect(level);
-    let dead=false,timer,started=false;
-    function stall() {
-      if (dead || timer) return;
-      timer=setTimeout(()=>{
-        timer=0;
-        if (!dead && !document.hidden) recover();
-        else if (!dead) stall();
-      },4200);
+    const sources=[];
+    let winner=null,dead=false,timeout,backupTimer,started=false;
+    const canRetry=location.protocol==='https:' && location.hostname==='arryh9941-ctrl.github.io' && navigator.onLine;
+    function dispose(track){
+      const el=track.element;
+      el.onplaying=el.onerror=el.onwaiting=el.onloadedmetadata=el.onprogress=null;
+      track.failed=true;
+      el.pause();
+      el.removeAttribute('src');
+      el.load();
+      track.node.disconnect();
     }
-    function stop(delay=0) {
+    function stop(delay=0){
       if (dead) return;
       dead=true;
-      clearTimeout(timer);
-      element.onerror=element.onwaiting=element.onplaying=element.onloadedmetadata=null;
-      const dispose=()=>{
-        element.pause();
-        element.removeAttribute('src');
-        element.load();
-        source.disconnect();
+      clearTimeout(timeout);
+      clearTimeout(backupTimer);
+      const close=()=>{
+        for (const t of sources) if(!t.failed) dispose(t);
         level.disconnect();
       };
-      if (delay>0 && started) setTimeout(dispose,delay);
-      else dispose();
+      if (delay>0 && started) setTimeout(close,delay);
+      else close();
     }
-    element.onerror=()=>{if (!dead) recover();};
-    element.onwaiting=stall;
-    element.onloadedmetadata=()=>{
-      if (offset>0 && Number.isFinite(element.duration)) element.currentTime=offset%element.duration;
-    };
-    element.onplaying=()=>{
-      clearTimeout(timer);
-      timer=0;
-      if (!started && !dead) {started=true;ready();}
-    };
-    function resume(){
-      if (dead || !element.paused || document.hidden) return;
-      element.play().catch(()=>{if (!dead && !document.hidden && element.paused) recover();});
+    function guard(){
+      clearTimeout(timeout);
+      timeout=setTimeout(()=>{
+        if (dead) return;
+        if (document.hidden) guard();
+        else recover();
+      },24000);
     }
-    element.src='atlas/'+name+'.mp3';
-    stall();
-    resume();
-    return {element,source,stop,resume};
+    function play(t) {
+      if (dead || t.failed || !t.element.paused || document.hidden) return;
+      t.element.play().catch(()=>{if (!dead && !document.hidden && t.element.paused) failed(t);});
+    }
+    function fallback() {
+      if (dead || winner || sources.length!==1 || !canRetry) return;
+      const base='https://raw.githubusercontent.com/arryh9941-ctrl/yuxiao/e3ae88214f43ea3a020a10400d4d276dfca3c97e/app/atlas/';
+      try { add(base+name+'.mp3',true); }
+      catch { if (sources.every(t=>t.failed)) recover(); }
+    }
+    function failed(t) {
+      if (dead || t.failed) return;
+      if (winner===t) return recover();
+      dispose(t);
+      if (!winner && sources.length===1 && canRetry) return fallback();
+      if (!winner && sources.every(v=>v.failed)) recover();
+    }
+    function add(url,alternate=false) {
+      const element=new Audio();
+      if (alternate) element.crossOrigin='anonymous';
+      element.preload='auto';
+      element.loop=true;
+      element.setAttribute('playsinline','');
+      const t={element,node:ctx.createMediaElementSource(element),failed:false};
+      sources.push(t);
+      element.onerror=()=>failed(t);
+      element.onwaiting=()=>{if(!dead && !t.failed && !timeout)guard();};
+      element.onprogress=()=>{if (!dead && timeout)guard();};
+      element.onloadedmetadata=()=>{
+        if (offset>0 && Number.isFinite(element.duration)) element.currentTime=offset%element.duration;
+      };
+      element.onplaying=()=>{
+        if (dead || t.failed || (winner && winner!==t)) return;
+        clearTimeout(timeout);
+        clearTimeout(backupTimer);
+        timeout=0;
+        if (winner) return;
+        winner=t;
+        for(const other of sources)if(other!==t&&!other.failed)dispose(other);
+        t.node.connect(level);
+        started=true;
+        ready(element);
+      };
+      element.src=url;
+      play(t);
+    }
+    add('atlas/'+name+'.mp3?v=244');
+    guard();
+    if (canRetry) backupTimer=setTimeout(fallback,1600);
+    return {
+      get element(){return (winner||sources[0]).element;},
+      get source(){return (winner||sources[0]).node;},
+      stop,resume(){for(const t of sources)play(t);}
+    };
   }
-  let skyStream,skyBroken=false;
+
+  let skyStream,skyBroken=false,skyOffset=0;
   function webOrbit(){
     skyBus=ctx.createGain();
     skyBus.gain.value=0;
@@ -716,7 +759,7 @@ const atlasSound = (() => {
       syncOrbit();
     };
     try {
-      skyStream=streamTrack('orbit',skyBus,0,()=>{
+      skyStream=streamTrack('orbit',skyBus,skyOffset,()=>{
         skySource=skyStream.source;
         mixAmbience();
       },recover);
@@ -733,7 +776,15 @@ const atlasSound = (() => {
     if (skyStream) {
       if (showing && orbitLevel()) skyStream.resume();
       else if (!skySource) {skyStream.stop();skyStream=skyBus=null;}
-      else setTimeout(()=>{if (skyStream && (!on || scoreId || current || !orbitLevel())) skyStream.element.pause();},740);
+      else {
+        const fading=skyStream;
+        setTimeout(()=>{
+          if(fading!==skyStream || (on && !scoreId && !current && orbitLevel()))return;
+          skyOffset=fading.element.currentTime || 0;
+          fading.stop();
+          skyStream=skyBus=skySource=null;
+        },680);
+      }
       return;
     }
     if (!showing || !orbitLevel() || loadingSky || skySource || ctx.currentTime<skyRetryAt) return;
@@ -958,8 +1009,9 @@ const atlasSound = (() => {
       player=null;
       startScore(id,true);
     }
-    const track=streamTrack('score-'+id,level,position,()=>{
+    const track=streamTrack('score-'+id,level,position,element=>{
       if (player!==currentPlayer) return;
+      currentPlayer.element=element;
       currentPlayer.ready=true;
       level.gain.setTargetAtTime(musicLevel(),ctx.currentTime,.09);
       mixAmbience();
