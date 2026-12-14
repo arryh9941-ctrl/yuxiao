@@ -7,6 +7,19 @@
   const standalone=navigator.standalone||matchMedia('(display-mode: standalone)').matches;
   const ios=/iP(hone|ad|od)/.test(navigator.userAgent)||(/Mac/.test(navigator.platform)&&navigator.maxTouchPoints>1);
   if (!menu || (!native && (!sw || !isSecureContext))) return;
+  // Preserve the visitor's mix across a restart after applying an update.
+  for (const input of menu.querySelectorAll('input[type="range"]')) {
+    if (!/^(sky-level|cue-level|mix-(music|ambient|bass|room))$/.test(input.id)) continue;
+    const key='yx-volume-'+input.id;
+    try {
+      const level=localStorage.getItem(key);
+      if (level!==null && /^(100|\d{1,2})$/.test(level)) {
+        input.value=level;
+        if (input.nextElementSibling?.tagName==='OUTPUT') input.nextElementSibling.textContent=input.value+'%';
+      }
+    } catch { /* Use the default mix when storage is restricted. */ }
+    input.addEventListener('change',()=>{try {localStorage.setItem(key,input.value);} catch {}});
+  }
   const box=document.createElement('section');
   box.className='device-copy';
   box.innerHTML='<button id="save-copy" type="button"></button><small role="status"></small><button type="button" id="check-copy"></button><small class="update-status" role="status"></small>';
@@ -76,9 +89,9 @@
       show();
     });
   }
-  async function setup() {
+  async function setup(existing) {
     if (reg) return reg;
-    reg=await sw.register('./sw.js',{scope:'./',updateViaCache:'none'});
+    reg=existing || await sw.register('./sw.js',{scope:'./',updateViaCache:'none'});
     reg.addEventListener('updatefound',()=>watch(reg.installing));
     if(reg.waiting)mode='ready';
     else if(reg.installing)watch(reg.installing);
@@ -111,6 +124,7 @@
   // Start a worker after opting in, or when opened from the phone's home
   // screen. A first visit in a browser needs no worker or storage permission.
   sw.getRegistration('./').then(existing=>{
-    if (existing?.active || standalone) return setup();
+    if (existing?.active && existing.scope===new URL('./',location.href).href) return setup(existing);
+    if (standalone) return setup();
   }).catch(()=>{mode='offline';show();});
 })();
