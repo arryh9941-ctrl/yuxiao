@@ -490,6 +490,7 @@
   const dismissPanel=menu.close.bind(menu);
   let closingPanel=null,closeTimer;
   menu.close=function(value) {
+      if(menu.open && !closingPanel) atlasSound.cue('fold','panel');
     if(!menu.open || still || !menu.animate || document.hidden) {
       dismissPanel(value);
       return;
@@ -545,6 +546,7 @@
     moreSettings(false);
     menuTrigger.setAttribute('aria-expanded','true');
     menu.showModal();
+    atlasSound.cue('open','panel');
     menu.classList.remove('folding');
     menu.scrollTop = 0;
   };
@@ -612,6 +614,7 @@
   function visit(i, record = true) {
     if (!world || !works[i]) return;
     const work = works[i], previous = mode === 'detail';
+    if (navigator.userActivation?.isActive) atlasSound.enter();
     if (record) remember('#work/'+pad(work.id),previous);
     // Selecting again during lift-off must still restore the original orbit.
     const returning = path?.kind === 'back';
@@ -658,7 +661,7 @@
     refreshArticle(alreadyOpen);
     if (!alreadyOpen) sheet.classList.remove('open');
     const duration = viewer.open ? 500 : 2400;
-    if (still) atlasSound.ambience(theme.kind,work.id);
+    if (still) {atlasSound.ambience(theme.kind,work.id);atlasSound.cue('pick','point');}
     else {
       atlasSound.fly(true,theme.kind,duration/1000,work.id);
       if (!viewer.open) atlasSound.dive(work.id);

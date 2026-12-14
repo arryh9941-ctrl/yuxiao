@@ -37,7 +37,7 @@
       copy==='retry'?lang('请检查网络和设备空间，可继续保存。','Check your connection and storage. You can resume.'):
       saved?lang('作品与音乐可离线使用。','Art and music are available offline.'):
       !standalone && ios?lang('Safari 共享 → 添加到主屏幕。请从新图标打开后保存离线版。','In Safari, share and add to Home Screen. Save offline from the new icon.'):
-      lang('全部作品与音乐，约 103 MB','All works and music · about 103 MB');
+      lang('全部作品与音乐，约 167 MB','All works and music · about 167 MB');
     check.disabled=mode==='checking'||mode==='busy'||copy==='busy';
     check.textContent=mode==='ready'?lang('重新打开新版','Open update'):
       mode==='available'?lang('下载内容更新','Download update'):

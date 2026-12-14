@@ -1,5 +1,5 @@
 'use strict';
-// Only included by the offline V2.1 APK. No privileged JS bridge.
+// Audio test build. Keep the native output separate from manual spatialization.
 window.Immersion=(()=>{
   const root=document.documentElement;
   const stats={built:0,reused:0,failed:0,uploaded:0,bytes:0,good:0};
@@ -28,9 +28,9 @@ window.Immersion=(()=>{
       const external=route==='speaker',t=ctx.currentTime,tau=external?.105:.009;
       const gain=(p,value)=>p.setTargetAtTime(external?value:0,t,tau);
       const boost=(node,db)=>node.gain.setTargetAtTime(external?Math.pow(10,db/20):1,t,tau);
-      gain(bass.gain,-2.1);
-      gain(presence.gain,1.1);
-      boost(trim,6.1);
+      gain(bass.gain,-2.6);
+      gain(presence.gain,.8);
+      boost(trim,4.6);
       for(const {node,db} of Object.values(bands))boost(node,db);
     }
     output={adjust,bands,ctx};
@@ -174,7 +174,7 @@ window.Immersion=(()=>{
     }
     return {request,prune,waiting:id=>wanted===id&&!disabled&&!cache.has(String(id))};
   }
-  return {device,mix,bus,stats,adapt,step,idle,meshes,get speaker(){return route==='speaker';}};
+  return {device,mix,bus,stats,adapt,step,idle,meshes,get route(){return route;},get speaker(){return route==='speaker';}};
 })();
 
 // Finite release feedback carries through short taps, including in the viewer.

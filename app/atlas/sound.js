@@ -12,7 +12,15 @@ const atlasField = (() => {
   const objects = new Set();
   const groups = new Set();
   const axes = ['music','ambient','bass','room'];
-  const pref = k => Number(document.getElementById('mix-'+k)?.value ?? 100)/100;
+  function pref(k) {
+    const el = document.getElementById('mix-'+k);
+    if (el) return Number(el.value)/100;
+    try {
+      const value=localStorage.getItem('yx-volume-mix-'+k);
+      if (value!==null) return clamp(Number(value)||0,0,100)/100;
+    } catch {}
+    return 1;
+  }
   function label() {
     if (!here) return;
     const en = document.documentElement.lang === 'en';
@@ -24,15 +32,16 @@ const atlasField = (() => {
     here.hidden = !supports(frame.id);
   }
   function change(next,write=false) {
-    mode = next === 'stereo' ? 'stereo' : 'phones';
-    if (control) control.value = mode;
-    if (write) try { localStorage.setItem(setting,mode); } catch {}
+    if (!['stereo','phones'].includes(next)) next='auto';
+    mode=next==='auto' ? (Immersion.route==='phones'?'phones':'stereo') : next;
+    if (control) control.value=next;
+    if (write) try { localStorage.setItem(setting,next); } catch {}
     for (const item of objects) item.switchMode();
     for (const active of groups) active.gains();
     label();
   }
   function restore() {
-    try { change(localStorage.getItem(setting) || (Immersion.speaker?'stereo':'phones')); } catch { change(mode); }
+    try { change(localStorage.getItem(setting) || 'auto'); } catch { change('auto'); }
   }
   let frame = {id:0,turn:0,pitch:0,distance:1,x:0,y:0,open:false,focus:1};
   restore();
@@ -47,6 +56,7 @@ const atlasField = (() => {
     el.oninput = () => {
       el.nextElementSibling.textContent = el.value+'%';
       for (const scene of groups) scene.gains();
+      window.dispatchEvent(new Event('atlas-mix'));
     };
   }
   // Both spatializers consume the same sample clock. A short crossfade changes
@@ -63,7 +73,7 @@ const atlasField = (() => {
     const paths = [leftRight,binaural].filter(Boolean).map(node => {
       node.distanceModel='inverse';
       node.refDistance=1;
-      node.rolloffFactor=.47;
+      node.rolloffFactor=.30;
       const gain = ctx.createGain();
       src.connect(node).connect(gain).connect(dst);
       return {node,gain};
@@ -186,16 +196,16 @@ const atlasField = (() => {
         const db=Immersion.speaker?({1:.3,6:.3,7:.2}[s.id]||0):0;
         const set=(g,v)=>{const target=g===room?v:v*Math.pow(10,db/20);if(first)g.gain.value=target;else g.gain.setTargetAtTime(target,t,gentle?.55:.113);};
         if (gentle) {
-          const level=full ? .84 : panel ? .92 : 1;
+          const level=full ? .94 : panel ? .97 : 1;
           set(music,pref('music')*level);
           set(bass,pref('bass')*(mode==='stereo' ? .96 : 1)*level);
-          set(ambient,pref('ambient')*(full ? .61 : panel ? .79 : 1));
+          set(ambient,pref('ambient')*(full ? .78 : panel ? .88 : 1));
           set(room,pref('room')*sites[s.id].wet);
           return;
         }
-        set(music,pref('music')*(panel?.85:1));
-        set(bass,pref('bass')*(mode==='stereo'?.96:1)*(panel?.79:1));
-        set(ambient,pref('ambient')*(full?.44:panel?.61:1));
+        set(music,pref('music')*(panel?.96:1));
+        set(bass,pref('bass')*(mode==='stereo'?.96:1)*(panel?.95:1));
+        set(ambient,pref('ambient')*(full?.78:panel?.88:1));
         set(room,pref('room')*sites[s.id].wet);
       },
       hush(value) { full=value;active.gains(); },
@@ -246,7 +256,7 @@ const atlasField = (() => {
     panel=frame.id===s.id && frame.open;
     active.gains();
     active.track(frame.id===s.id ? frame : {id:s.id,turn:0,pitch:0,distance:1,x:0,y:0,open:false,focus:0});
-    level.gain.setTargetAtTime(.44,start,position?.038:.32);
+    level.gain.setTargetAtTime(.77,start,position?.042:.25);
     for (const n of sources) n.start(start,position);
     return active;
   }
@@ -275,7 +285,7 @@ const atlasField = (() => {
     Immersion.mix(ctx,master,limit);
     limit.connect(guard).connect(ctx.destination);
   }
-  return {label,camera,load,supports,object,play,out,hit:id=>sites[id]?.hit ?? .88};
+  return {label,camera,load,supports,object,play,out,pref,hit:id=>sites[id]?.hit ?? .88};
 })();
 
 
@@ -393,6 +403,7 @@ const atlasSound = (() => {
   // A suspended AudioContext is not a visitor mute. The title shows the
   // desired state even if the browser needs a gesture to start playback.
   let muted = false;
+  try { muted=sessionStorage.getItem('yx-audio-muted')==='1'; } catch {}
   function enter() {
     if (muted) return;
     if (on) wakeAudio();
@@ -437,7 +448,12 @@ const atlasSound = (() => {
     rotation=null;
   }
   let reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
-  const preference = () => Number(amount?.value ?? 0) / 100;
+  // Preserve saved endpoints and leave headroom for a user at 100%.
+  function taper(input,shape) {
+    const x=Math.min(1,Math.max(0,Number(input?.value ?? 0)/100));
+    return x/(shape+(1-shape)*x);
+  }
+  const preference = () => taper(amount,.26);
   const portable = document.documentElement.dataset.mobile === 'true';
   const compactAudio = document.documentElement.dataset.audio === 'mobile';
   const binaryTracks = compactAudio || document.documentElement.dataset.audio === 'flac';
@@ -450,7 +466,7 @@ const atlasSound = (() => {
       const task = new AbortController();
       const cancel = () => task.abort();
       signal.addEventListener('abort',cancel,{once:true});
-      const timer = setTimeout(cancel,20000);
+      const timer = setTimeout(cancel,name.startsWith('spatial-') && !bundled ? 6000 : 20000);
       try {
         const response = await fetch('atlas/'+name+'.'+extension,{
           signal:task.signal, priority:'high', cache:attempt ? 'reload' : 'default'
@@ -481,41 +497,52 @@ const atlasSound = (() => {
     }
     return bytes;
   }
-  // Effects are optional. Loading or decoding them must never block Earth.
-  function prepareCues() {
-    if (!amount || !on || !ctx || reduced || !preference() || loadingCues || bank) return;
-    loadingCues = true;
-    const tag = document.createElement('script');
-    tag.src = 'atlas/cues.js';
-    tag.onload = tag.onerror = async () => {
-      tag.remove();
-      try {
-        if (typeof cueBank !== 'undefined') bank = cueBank;
-        else if (tag.clips) {
-          const clips = new Map();
-          // Leave decoder capacity for the track during the first transition.
-          const queue = Object.entries(tag.clips);
-          const decodeNext = async () => {
-            while (queue.length) {
-              const [key,data] = queue.shift();
-              try { clips.set(key,await ctx.decodeAudioData(audioBytes(data).buffer)); }
-              catch { /* A single optional effect can be unavailable. */ }
-              if (!bank && clips.size) bank = {has:key => clips.has(key),get:(_,key) => clips.get(key)};
-            }
-          };
-          await Promise.all([decodeNext(),decodeNext()]);
-          if (clips.size) bank = {has:key => clips.has(key),get:(_,key) => clips.get(key)};
-        }
-        if (bank && pendingEntry > performance.now() && document.body.dataset.mode === 'orbit') {
-          cue('enter','travel',1.38);
-        }
-      } finally {
-        pendingEntry = 0;
-        loadingCues = false;
+  // Short UI sounds don't have to wait for all nine landing sequences.
+  const clips=new Map();
+  let retryCues=0;
+  function loadBank(name) {
+    return new Promise((resolve,reject)=>{
+      const tag=document.createElement('script');
+      tag.src='atlas/'+name+'.js';
+      const timer=setTimeout(()=>finish(false),18000);
+      function finish(ok){
+        clearTimeout(timer);
+        tag.onload=tag.onerror=null;
+        tag.remove();
+        if (ok && tag.clips) resolve(tag.clips);
+        else reject(Error('Audio bank unavailable'));
         delete tag.clips;
       }
+      tag.onload=()=>finish(true);
+      tag.onerror=()=>finish(false);
+      document.head.append(tag);
+    });
+  }
+  async function prepareCues() {
+    if (!amount || !on || !ctx || !preference() || loadingCues || clips.size===37) return;
+    loadingCues=true;
+    const decode=async name=>{
+      for (const [key,encoded] of Object.entries(await loadBank(name))) {
+        if (clips.has(key)) continue;
+        try {
+          clips.set(key,await ctx.decodeAudioData(audioBytes(encoded).buffer));
+          if (!bank) bank={has:k=>clips.has(k),get:(_,k)=>clips.get(k)};
+          if (key==='enter' && pendingEntry>performance.now() && document.body.dataset.mode==='orbit') {
+            pendingEntry=0;
+            cue('enter','travel',1.38);
+          }
+        } catch { /* Recover unsupported FLACs from the MP3 bank. */ }
+      }
     };
-    document.head.append(tag);
+    try {
+      await decode('cues-ui').catch(()=>{});
+      await decode('cues-travel').catch(()=>{});
+      if (clips.size!==37) await decode('cues');
+    } catch {
+      if (retryCues++<2) setTimeout(prepareCues,2500);
+    } finally {
+      loadingCues=false;
+    }
   }
   function stopCue(group) {
     const list = live.get(group);
@@ -542,16 +569,16 @@ const atlasSound = (() => {
   };
   function motion(value) {
     reduced = value;
-    if (value) clearCues();
-    else prepareCues();
+    if (value) stopRotation();
+    prepareCues();
   }
   function cue(key,group='touch',scale=1,wait=0,stack=false,pan=0) {
-    if (!ctx || !on || reduced || document.hidden || !preference()) return;
-    if (!bank) {
+    if (!ctx || !on || document.hidden || !preference()) return;
+    if (!bank?.has(key)) {
       if (key === 'enter') pendingEntry = performance.now()+850;
       return;
     }
-    if (!bank.has(key)) return;
+
     const now = ctx.currentTime;
     if (now-(last.get(key) ?? -100) < (key==='zoom' ? .121 : .073)) return;
     last.set(key,now);
@@ -563,7 +590,10 @@ const atlasSound = (() => {
     nodes.add(item);
     src.buffer=bank.get(ctx,key);
     if (['next','prev','zoom','toggle'].includes(key)) src.playbackRate.value=.97+Math.random()*.06;
-    env.gain.setValueAtTime(scale,now);
+    // Calibrate short UI transients separately from travel and arrival swells.
+    const trim={enter:-1.8,pick:-1.5,lift:-2,end:-2,hover:3,open:1,fold:3,next:2,prev:2,
+      read:2,put:1,toggle:2,reset:1,land4:2,land7:2,land1:2,land8:2,land11:1.5,land5:-1};
+    env.gain.setValueAtTime(scale*10**((trim[key]||0)/20),now);
     const pos=pan && ctx.createStereoPanner ? ctx.createStereoPanner() : null;
     if (pos) {
       pos.pan.value=pan;
@@ -600,7 +630,7 @@ const atlasSound = (() => {
   function dive(id) {
     pendingEntry = 0;
     // A keyboard visit may follow dialog.close() before the asynchronous close event clears ducking.
-    if (!on || reduced || !ctx || document.hidden || document.getElementById('viewer').open) return;
+    if (!on || !ctx || document.hidden || document.getElementById('viewer').open) return;
     stopCue('point');
     stopCue('panel');
     stopCue('touch');
@@ -619,15 +649,95 @@ const atlasSound = (() => {
     clearCues();
     cue(key,'travel',key==='enter'?1.38:.99);
   }
+  // Use streaming for web visitors so that the first sound doesn't depend
+  // on downloading five complete stems and the reverb impulse. The native
+  // asset server is not a Range server, so keep its synchronized Web Audio mix.
+  const bundled=location.hostname==='appassets.androidplatform.net';
+  const canStream=()=>compactAudio && !bundled && !!ctx.createMediaElementSource;
+  function streamTrack(name,level,offset,ready,recover) {
+    const element=new Audio();
+    element.preload='auto';
+    element.loop=true;
+    element.setAttribute('playsinline','');
+    const source=ctx.createMediaElementSource(element);
+    source.connect(level);
+    let dead=false,timer,started=false;
+    function stall() {
+      if (dead || timer) return;
+      timer=setTimeout(()=>{
+        timer=0;
+        if (!dead && !document.hidden) recover();
+        else if (!dead) stall();
+      },4200);
+    }
+    function stop(delay=0) {
+      if (dead) return;
+      dead=true;
+      clearTimeout(timer);
+      element.onerror=element.onwaiting=element.onplaying=element.onloadedmetadata=null;
+      const dispose=()=>{
+        element.pause();
+        element.removeAttribute('src');
+        element.load();
+        source.disconnect();
+        level.disconnect();
+      };
+      if (delay>0 && started) setTimeout(dispose,delay);
+      else dispose();
+    }
+    element.onerror=()=>{if (!dead) recover();};
+    element.onwaiting=stall;
+    element.onloadedmetadata=()=>{
+      if (offset>0 && Number.isFinite(element.duration)) element.currentTime=offset%element.duration;
+    };
+    element.onplaying=()=>{
+      clearTimeout(timer);
+      timer=0;
+      if (!started && !dead) {started=true;ready();}
+    };
+    function resume(){
+      if (dead || !element.paused || document.hidden) return;
+      element.play().catch(()=>{if (!dead && !document.hidden && element.paused) recover();});
+    }
+    element.src='atlas/'+name+'.mp3';
+    stall();
+    resume();
+    return {element,source,stop,resume};
+  }
+  let skyStream,skyBroken=false;
+  function webOrbit(){
+    skyBus=ctx.createGain();
+    skyBus.gain.value=0;
+    skyBus.connect(Immersion.bus(ctx,master,'orbit',1));
+    const recover=()=>{
+      skyBroken=true;
+      skyStream?.stop();
+      skyStream=skyBus=skySource=null;
+      syncOrbit();
+    };
+    try {
+      skyStream=streamTrack('orbit',skyBus,0,()=>{
+        skySource=skyStream.source;
+        mixAmbience();
+      },recover);
+    } catch { recover(); }
+  }
   // A single loop, held under the globe only. Keep the playback position when
   // ducked, so the visitor never hears the same opening after every return.
   let skyBus,skySource,loadingSky=false,skyRetryAt=0;
   const depthControl=document.getElementById('sky-level');
-  const orbitLevel=()=>Number(depthControl?.value ?? 0)/100;
+  const orbitLevel=()=>taper(depthControl,.14);
   function syncOrbit() {
-    const showing=on && !scoreId && !current;
+    const showing=on && !document.hidden && !scoreId && !current;
     if (skyBus) skyBus.gain.setTargetAtTime(showing ? orbitLevel() : 0,ctx.currentTime,showing ? .88 : .154);
+    if (skyStream) {
+      if (showing && orbitLevel()) skyStream.resume();
+      else if (!skySource) {skyStream.stop();skyStream=skyBus=null;}
+      else setTimeout(()=>{if (skyStream && (!on || scoreId || current || !orbitLevel())) skyStream.element.pause();},740);
+      return;
+    }
     if (!showing || !orbitLevel() || loadingSky || skySource || ctx.currentTime<skyRetryAt) return;
+    if (!skyBroken && canStream()) return webOrbit();
     loadingSky=true;
     const job = skyRequest = new AbortController();
     const load = async()=>{
@@ -662,8 +772,7 @@ const atlasSound = (() => {
   }
   if (depthControl) depthControl.oninput=()=>{
     depthControl.nextElementSibling.textContent=depthControl.value+'%';
-    if(ctx && skyBus) skyBus.gain.setTargetAtTime(on&&!current&&!scoreId ? orbitLevel():0,ctx.currentTime,.04);
-    else if(ctx) syncOrbit();
+    if (ctx) syncOrbit();
   };
 
   const buttons = document.querySelectorAll('.wave-button');
@@ -723,7 +832,7 @@ const atlasSound = (() => {
       title.textContent = !available ? (en ? 'No audio' : '声音不可用')
         : !on ? (en ? 'Play music' : '听配乐')
         : failed ? (en ? 'Ambience only' : '仅环境声')
-        : player ? name : (en ? 'Loading…' : '载入中…');
+        : player && player.ready!==false ? name : (en ? 'Loading…' : '载入中…');
     }
     for (const b of buttons) {
       const opening = b.id === 'title-audio';
@@ -799,6 +908,8 @@ const atlasSound = (() => {
     return ready;
   }
   function cancelPending() {
+    clearTimeout(retryScore);
+    retryCount=0;
     pendingScore++;
     if (scoreRequest) {
       buffers.delete(scoreId);
@@ -810,7 +921,7 @@ const atlasSound = (() => {
     if (!player) return;
     const { source, level, start } = player;
     const now = ctx.currentTime;
-    if (pause) position = Math.max(0,now-start) % source.buffer.duration;
+    if (pause) position = player.element ? player.element.currentTime : Math.max(0,now-start)%source.buffer.duration;
     level.gain.setTargetAtTime(0,now,pause ? .015 : .19);
     if (player.stop) player.stop(now+(pause ? .095 : 1.04));
     else source.stop(now+(pause ? .095 : 1.04));
@@ -831,34 +942,101 @@ const atlasSound = (() => {
     breeze.gain.cancelScheduledValues(now);
     breeze.gain.setTargetAtTime(player || orbitReady ? 0 : .07,now,.32);
   }
-  async function startScore(id) {
-    const serial = ++pendingScore;
+  // The stereo and spatial players always share the same output chain.
+  // A muted or superseded job cannot revive itself after decode or a retry.
+  let retryScore=0, retryCount=0;
+  const musicLevel=()=>.89*atlasField.pref('music');
+  function stereo(id) {
+    const level=ctx.createGain();
+    level.gain.value=0;
+    level.connect(master);
+    const currentPlayer={level,ready:false};
+    function recover() {
+      if (player!==currentPlayer) return;
+      position=currentPlayer.element.currentTime || position;
+      currentPlayer.stop(ctx.currentTime);
+      player=null;
+      startScore(id,true);
+    }
+    const track=streamTrack('score-'+id,level,position,()=>{
+      if (player!==currentPlayer) return;
+      currentPlayer.ready=true;
+      level.gain.setTargetAtTime(musicLevel(),ctx.currentTime,.09);
+      mixAmbience();
+      labels();
+      // Upgrade only after playback has started. Slow networks can stay
+      // stereo without a gap. Spatial mixing is available on demand too.
+      if (wantsStems()) expandField();
+    },recover);
+    player=Object.assign(currentPlayer,track,{
+      stop(when){track.stop(Math.max(0,(when-ctx.currentTime)*1000));}
+    });
+  }
+  function wantsStems() {
+    return Immersion.route==='phones' || document.getElementById('listening')?.value==='phones'
+      || ['music','ambient','room','bass'].some(k=>atlasField.pref(k)!==1);
+  }
+  async function expandField() {
+    const from=player,id=scoreId;
+    if (!from?.element || !from.ready || from.expanding || !atlasField.supports(id)) return;
+    from.expanding=true;
     try {
-      const buffer = await loadScore(id);
-      // Decoding may finish after a swipe, Back, or a mute.
-      if (serial !== pendingScore || !on || id !== scoreId || player) return;
+      const s=await loadScore(id);
+      if (!s.rest || player!==from || !on || id!==scoreId || document.hidden) return;
+      const time=(from.element.currentTime+.025)%s.rest.duration;
+      const next=atlasField.play(ctx,master,s,time,quiet);
+      from.level.gain.setTargetAtTime(0,ctx.currentTime+.025,.042);
+      from.stop(ctx.currentTime+.36);
+      player=next;
+      mixAmbience();
+      labels();
+    } catch { /* Keep the audible full stereo track if any part is missing. */ }
+    finally {from.expanding=false;}
+  }
+  window.addEventListener('atlas-mix',()=>{
+    if (player?.stereo || player?.element) {
+      player.level.gain.setTargetAtTime(musicLevel(),ctx.currentTime,.035);
+      expandField();
+    }
+  });
+  document.getElementById('listening')?.addEventListener('change',expandField);
+  document.getElementById('listening-here')?.addEventListener('click',expandField);
+  window.addEventListener('atlas-output',()=>{if (wantsStems()) expandField();});
+  async function startScore(id,noStream=false) {
+    clearTimeout(retryScore);
+    const serial=++pendingScore;
+    if (!noStream && canStream() && !buffers.has(id)) {
+      try {stereo(id);return;}
+      catch { /* An older web engine can still play decoded buffers. */ }
+    }
+    try {
+      const buffer=await loadScore(id);
+      if (serial!==pendingScore || !on || id!==scoreId || player) return;
       wakeAudio();
       if (buffer.rest) {
-        player=atlasField.play(ctx,master,buffer,position,quiet);
-        if (quiet && [1,5,10].includes(id)) volume();
-        mixAmbience();
-        labels();
-        return;
+        player=atlasField.play(ctx,master,buffer,position%buffer.rest.duration,quiet);
+      } else {
+        const source=ctx.createBufferSource(),level=ctx.createGain();
+        source.buffer=buffer;
+        source.loop=true;
+        source.connect(level).connect(master);
+        const now=ctx.currentTime;
+        level.gain.setValueAtTime(0,now);
+        level.gain.setTargetAtTime(musicLevel(),now,position ? .055 : .17);
+        source.onended=()=>{source.disconnect();level.disconnect();};
+        source.start(now,position%buffer.duration);
+        player={source,level,start:now-position,stereo:true};
       }
-      const source = ctx.createBufferSource(), level = ctx.createGain();
-      source.buffer = buffer;
-      source.loop = true;
-      source.connect(level).connect(master);
-      const now = ctx.currentTime;
-      level.gain.setValueAtTime(0,now);
-      level.gain.setTargetAtTime(.43,now,position ? .055 : portable ? .19 : .54);
-      source.onended = () => { source.disconnect(); level.disconnect(); };
-      source.start(now,position);
-      player = { source, level, start:now-position };
       mixAmbience();
     } catch {
-      if (serial !== pendingScore || id !== scoreId || !on || player) return;
-      failed = true;
+      if (serial!==pendingScore || id!==scoreId || !on || player) return;
+      failed=true;
+      if (retryCount<2) retryScore=setTimeout(()=>{
+        if (serial!==pendingScore || !on || id!==scoreId || player || document.hidden) return;
+        failed=false;
+        startScore(id);
+        labels();
+      },[1400,4200][retryCount++]);
     }
     labels();
   }
@@ -913,7 +1091,7 @@ const atlasSound = (() => {
     }
   }
   function volume() {
-    if (ctx) master.gain.setTargetAtTime(on && !document.hidden ? (quiet && !([1,5,10].includes(scoreId) && player?.hush) ? (scoreId ? .4 : .32) : .8) : 0, ctx.currentTime, on ? .11 : .012);
+    if (ctx) master.gain.setTargetAtTime(on && !document.hidden ? (quiet ? .76 : .8) : 0, ctx.currentTime, on ? .11 : .012);
   }
   function wakeAudio() {
     if (!ctx || !on || document.hidden || ctx.state==='running' || ctx.state==='closed') return;
@@ -925,6 +1103,7 @@ const atlasSound = (() => {
     if (document.hidden || !on) return;
     wakeAudio();
     volume();
+    player?.resume?.();
     if (scoreId && failed && !player) {
       failed=false;
       labels();
@@ -991,6 +1170,7 @@ const atlasSound = (() => {
     button.onclick = () => {
       const opening = button.id === 'title-audio';
       muted = opening ? !muted : on;
+      try { sessionStorage.setItem('yx-audio-muted',muted?'1':'0'); } catch {}
       enable(!muted);
       if (on && !opening) cue('toggle');
     };
@@ -999,13 +1179,23 @@ const atlasSound = (() => {
     if (document.hidden) clearCues();
     volume();
     if (!ctx) return;
-    if (document.hidden) ctx.suspend().catch(() => {});
+    if (document.hidden) {
+      player?.element?.pause();
+      skyStream?.element.pause();
+      ctx.suspend().catch(() => {});
+    }
     else restoreAudio();
   });
   window.addEventListener('pagehide',() => {stopRotation();ctx?.suspend().catch(()=>{});});
   window.addEventListener('pageshow',restoreAudio);
   window.addEventListener('online',restoreAudio);
-  document.addEventListener('pointerup',wakeAudio,true);
-  document.addEventListener('keydown',wakeAudio,true);
+  function unlock() {
+    if (!on && !muted && (scoreId || document.body.dataset.mode==='orbit')) enter();
+    else wakeAudio();
+    player?.resume?.();
+    if (!scoreId && !current && on && orbitLevel()) skyStream?.resume();
+  }
+  document.addEventListener('pointerup',unlock,true);
+  document.addEventListener('keydown',unlock,true);
   return { enable, beginTitle, enter, drawMeter, fly, cue, dive, arrive, travel, motion, drag, ambience, labels, camera:atlasField.camera, hush(value) { quiet = value;player?.hush?.(value);volume(); } };
 })();

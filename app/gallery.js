@@ -32,7 +32,9 @@ const motion = rich ? AtlasMotion.create($('photo'),$('viewer')) : null;
 const lens=rich ? AtlasMotion.lens($('photo'),motion,$('archive-zoom')) : null;
 if (!rich) { $('archive-zoom').hidden=true; $('photo').style.touchAction='pinch-zoom'; }
 $('viewer').addEventListener('close',()=>{
+  if ($('viewer').open) return;
   motion?.close();
+  atlasSound.hush(false);
   atlasSound.ambience('');
   atlasSound.enable(false);
 });
@@ -208,6 +210,7 @@ function show(entries,n){
   playing=entries; cursor=n;
   $('prevFrame').hidden=$('nextFrame').hidden=entries.length===1;
   displayFrame(0);
+  atlasSound.enter();
   $('viewer').showModal();
 }
 function route(){
