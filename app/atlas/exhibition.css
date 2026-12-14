@@ -1,0 +1,150 @@
+/* The journal sits beside the actual globe. Keep a strip of sky on a phone. */
+#farewell {
+  background:linear-gradient(90deg,#04111417,#07151642 65%,#0612178f);
+  overflow:hidden;
+  --gold:#ffdda2;
+  --rule:#d0e6db30;
+}
+#farewell::backdrop { background:transparent; }
+.travel-book {
+  position:absolute;
+  inset:0 0 0 auto;
+  width:min(48vw,470px);
+  background:linear-gradient(160deg,#122a2ff5,#071519fa 80%);
+  border-left:1px solid var(--rule);
+  display:grid;
+  grid-template-rows:auto minmax(0,1fr) auto;
+  padding:max(env(safe-area-inset-top),3.5vh) max(env(safe-area-inset-right),clamp(18px,3vw,38px)) max(10px,env(safe-area-inset-bottom));
+}
+.travel-book button { min-height:44px; font-size:14px; letter-spacing:.04em; }
+.travel-book button:focus-visible { outline-offset:-2px; }
+.book-head,.book-tabs,.book-actions { display:flex; align-items:center; justify-content:space-between; }
+.book-head h2 { font:400 clamp(28px,3vw,38px)/1.4 var(--serif); letter-spacing:.12em; }
+#return-earth { width:44px; margin-right:-10px; }
+.book-tabs { margin-top:2vh; gap:clamp(14px,2.3vw,30px); justify-content:flex-start; color:#c1cdcb; border-bottom:1px solid var(--rule); }
+.book-tabs button[aria-pressed=true] { color:var(--gold); box-shadow:inset 0 -2px var(--gold); }
+#book-play { margin-left:auto; gap:5px; color:var(--gold); }
+#book-play svg { width:15px; }
+.book-scroll { overflow-y:auto; overscroll-behavior:contain; scrollbar-width:thin; scrollbar-color:#94a79c6b transparent; }
+#book-summary,#book-warning { font-size:13px; letter-spacing:.045em; margin:18px 0; color:#cad7d3; }
+#book-warning { color:var(--gold); }
+#book-list h3 { font:500 15px/1.4 var(--serif); margin:1.3em 0 .55em; color:var(--gold); }
+.book-entry {
+  display:grid;
+  grid-template-columns:21px 24% 1fr 24px;
+  gap:clamp(8px,1.3vw,18px);
+  text-align:left;
+  width:100%;
+  padding:14px 0;
+  border-bottom:1px solid var(--rule);
+}
+.book-entry:hover,.book-entry.tracing { background:#ffe9b113; color:var(--gold); }
+.book-entry small { font:13px var(--text); color:#b2c2bd; font-variant-numeric:tabular-nums; }
+.book-entry img { width:100%; height:auto; aspect-ratio:47/25; object-fit:cover; }
+.book-entry strong { font:500 19px/1.3 var(--serif); overflow-wrap:anywhere; }
+.book-entry em { display:block; font:12px/1.45 var(--text); margin-top:4px; color:#bdccc8; }
+.book-entry svg { color:var(--gold); justify-self:center; }
+.book-entry:not(.illuminated) svg { width:12px; height:12px; border:1px solid; border-radius:50%; }
+.book-entry:not(.illuminated) use { visibility:hidden; }
+.book-scroll footer { padding:4vh 0; font-size:12px; letter-spacing:.18em; color:var(--gold); }
+.book-scroll footer p { letter-spacing:.08em; font:18px/1.5 var(--serif); margin-bottom:10px; color:var(--paper); }
+.book-actions { padding:8px 0; border-top:1px solid var(--rule); color:var(--gold); }
+#book-clear { font-size:13px; color:#c4cecc; }
+.book-confirm { position:absolute; inset:0; padding:8%; display:grid; grid-template-columns:1fr 1fr; align-content:center; gap:22px; background:#07181bf7; }
+.book-confirm p { grid-column:1/-1; font:20px/1.65 var(--serif); }
+.book-confirm button { border:1px solid #ffffff61; }
+#book-confirm { background:var(--gold); color:#162420; }
+#replay { gap:8px; padding-inline:8px; letter-spacing:.04em; white-space:nowrap; }
+#trip-meter { letter-spacing:0; font-size:12px; }
+#work-list button.visited small { color:#ffdf9d; }
+#work-list button.seen small { text-decoration:none; }
+#work-list button.seen::after { content:"✦"; color:#ffdf9d; margin-left:auto; }
+.pin-mark svg { display:none; }
+.pin.on.seen:not(.selected) i,.pin.on.visited:not(.selected) i {
+  background:#211b12dc;
+  box-shadow:inset 0 0 0 1.6px #ffe29c,0 0 0 1px #402708ab,0 2px 10px #120c03b5;
+}
+.pin.on:is(.visited,.seen) i::after { display:none; }
+.pin.on.seen:not(.selected) .pin-mark svg {
+  display:block; position:absolute; color:#ffdd92; width:calc(var(--size) * .9); height:calc(var(--size) * .9);
+}
+.pin.tracing { z-index:12; }
+.pin.tracing .pin-mark { filter:drop-shadow(0 0 9px #ffd074); transform:scale(1.7); }
+.pin.tracing b { opacity:1; visibility:visible; }
+.pin.on[data-group]:not([data-group=""])::after {
+  content:attr(data-group); position:absolute; top:-3px; right:-3px; width:17px; line-height:17px;
+  border-radius:50%; font:600 12px/17px var(--text); color:#122224; background:#fff2cd; pointer-events:none;
+}
+#site-tools,#visit-notice,#viewer-guide {
+  position:absolute; left:50%; transform:translateX(-50%);
+  white-space:nowrap; text-align:center; pointer-events:none;
+}
+#site-tools { top:var(--top); }
+#visit-notice { top:20%; z-index:24; }
+#orbit-help,#reset-site,#visit-notice,#viewer-guide {
+  font:13px/1.55 var(--text); letter-spacing:.08em; padding:10px 17px; border-radius:24px;
+  color:var(--paper); background:#071519cf; border:1px solid #fff4;
+}
+#orbit-help { display:block; max-width:94vw; }
+@media (max-width:380px), (orientation:landscape) and (max-width:660px) {
+  #orbit-help { font-size:11px; letter-spacing:0; padding:8px 10px; }
+}
+#viewer-guide { top:25%; }
+#viewer.resting #viewer-guide { opacity:0; }
+.viewer-foot #next-caption { position:absolute; right:var(--edge); color:#ffedca; font-size:13px; text-shadow:0 1px 6px #000; }
+#bearing { font-size:clamp(14px,1.1vw,20px); }
+@media (max-width:760px) and (min-height:541px) {
+  .travel-book { inset:36% 0 0; width:auto; padding:15px 6vw max(env(safe-area-inset-bottom),8px); border:0; border-top:1px solid var(--rule); }
+  .book-tabs { margin-top:5px; }
+  .book-entry { padding:10px 0; }
+  .book-actions { padding:2px 0; }
+}
+@media (max-width:760px) {
+  #site-tools { top:calc(var(--top) + 48px); }
+  #replay { font-size:12px; gap:6px; }
+  #replay svg { display:none; }
+  .viewer-foot #next-caption { left:0; right:0; text-align:center; bottom:calc(124px + env(safe-area-inset-bottom)); }
+  #bearing { font-size:13px; }
+}
+@media (max-width:360px) {
+  #trip-meter { display:none; }
+  .book-tabs { gap:12px; }
+}
+@media (max-height:540px) {
+  .travel-book { padding-block:6px; }
+  .book-head h2 { font-size:22px; }
+  .book-tabs,.book-actions { margin:0; padding-block:0; }
+  .book-tabs { gap:12px; }
+  .book-tabs button { font-size:12px; }
+  #book-play svg { display:none; }
+  .book-entry { padding:7px 0; grid-template-columns:17px 21% 1fr 16px; }
+  .book-entry strong { font-size:16px; }
+  #book-summary { margin:8px 0; }
+  #site-tools { top:max(6px,env(safe-area-inset-top)); }
+  .viewer-foot #next-caption { left:auto; right:var(--edge); bottom:auto; max-width:23%; text-align:right; font-size:12px; }
+}
+@media (orientation:landscape) {
+  #viewer-guide { display:none; }
+}
+@media (max-width:570px) and (max-height:540px) {
+  .travel-book { width:100%; background:#071519fd; }
+  .viewer-foot #next-caption { bottom:60px; max-width:none; }
+}
+
+/* Maintain the same fade threshold at the edge of space, even in sunlit regions. */
+.pin.on:is(.seen,.visited) .pin-mark { opacity:min(1,calc(var(--pin-alpha,1) * 1.48)); }
+.pin.on.tracing .pin-mark { opacity:1; }
+.pin.tracing .pin-mark::after { border-color:#fff1bf; box-shadow:0 0 0 1px #32210a91; }
+#book-key { font-size:12px; line-height:1.55; color:var(--gold); margin:-9px 0 10px; }
+#photo .photo-retry {
+  position:absolute; left:50%; top:50%; transform:translate(-50%,-50%);
+  background:#0b181cf2; color:#fff; padding:12px 18px; min-height:44px; width:max-content; z-index:6;
+}
+@media (max-height:540px) {
+  #book-key { margin:0 0 5px; }
+}
+@media (max-width:700px) and (max-height:540px) {
+  .viewer-foot { gap:.5em; }
+  .viewer-foot #frame-number { font-size:11px; letter-spacing:.04em; }
+  #viewer .motion-bar button { font-size:11px; padding-inline:9px; }
+}

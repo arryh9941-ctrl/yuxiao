@@ -1,0 +1,65 @@
+/* Loaded only by the portable phone edition. */
+:root {
+  -webkit-text-size-adjust:100%;
+  text-size-adjust:100%;
+  --safe-x:max(env(safe-area-inset-left,0px),env(safe-area-inset-right,0px));
+  --safe-top:env(safe-area-inset-top,0px);
+  --safe-bottom:env(safe-area-inset-bottom,0px);
+}
+body[data-mode] {
+  height:100%;
+  height:100dvh;
+  overscroll-behavior:none;
+  -webkit-user-select:none;
+  user-select:none;
+  -webkit-touch-callout:none;
+}
+#detail, #menu, #viewer, #catalog, #sheet-body { overscroll-behavior:contain; }
+#catalog { --glass-tint:rgb(8 18 23 / 62%); }
+#detail::before { --glass-tint:rgb(8 18 23 / 54%); }
+#viewer img, #enlarge img { -webkit-user-drag:none; }
+#sheet-body, #article, #catalog, #menu { -webkit-overflow-scrolling:touch; }
+#zoom-slider { -webkit-user-select:none; }
+@media (pointer:coarse) {
+  #mast :is(#lang,#menu-open), #controls #sound, #title-audio, #viewer .viewer-top button {
+    min-width:44px; min-height:44px;
+  }
+  #work-list button, #menu nav :is(a,button), #view { min-height:44px; }
+  #catalog { max-height:calc(100dvh - var(--top) - var(--ctrl) - var(--bottom) - 25px); }
+  #plate-pages button { min-width:38px; min-height:34px; }
+}
+@media (orientation:landscape) and (max-height:560px) {
+  :root {
+    --edge:max(17px,calc(var(--safe-x) + 8px));
+    --top:max(7px,var(--safe-top));
+    --bottom:max(12px,calc(var(--safe-bottom) + 6px));
+  }
+  #detail {
+    --frame:8px max(8px,env(safe-area-inset-right)) max(8px,var(--safe-bottom)) 0;
+  }
+  #detail #article { flex:1 1 auto; overflow-y:auto; scrollbar-width:thin; }
+  #detail .paper-bottom { flex:none; }
+  #controls .zoom { max-height:calc(100dvh - 2 * var(--bottom) - 2 * var(--ctrl) - 27px); }
+  .viewer-foot { padding-bottom:max(6px,var(--safe-bottom)); }
+  #catalog { max-height:calc(100dvh - var(--bottom) - var(--ctrl) - 30px); }
+}
+/* The portfolio already accounts for the top and bottom insets. */
+.portfolio {
+  --pad:max(clamp(18px,5.3vw,116px),calc(var(--safe-x) + 9px));
+}
+.view-top { padding-top:max(5px,var(--safe-top)); }
+.view-bottom { padding-bottom:max(5px,var(--safe-bottom)); }
+@media (max-width:360px) {
+  :lang(en) .utilities { gap:3px; }
+  :lang(en) #mast .utilities a { font-size:11px; }
+  :lang(en) #mast .brand { width:66px; }
+}
+@supports not (height:100dvh) {
+  dialog { width:100vw; height:100%; }
+  #catalog { max-height:calc(100vh - 145px); }
+  #controls > .zoom { height:165px; max-height:45vh; }
+}
+@supports not (width:1cqi) {
+  #work-name { font:500 clamp(19px,6.3vw,28px)/1.26 var(--serif); }
+  :lang(en) #work-name { font-size:clamp(21px,6.7vw,30px); }
+}

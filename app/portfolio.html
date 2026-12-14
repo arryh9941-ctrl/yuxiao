@@ -1,0 +1,146 @@
+<!doctype html>
+<html lang="zh-CN" data-mobile="true" data-audio="mobile">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta name="theme-color" content="#0a1216">
+  <link rel="icon" href="images/lumen.png">
+  <meta name="robots" content="noindex,nofollow">
+  <meta name="referrer" content="no-referrer">
+  <title>余萧 YUXIAO · 视觉合成</title>
+  <link rel="stylesheet" href="style.css">
+  <link rel="stylesheet" href="atlas/motion.css">
+  <script defer src="atlas/paper.js"></script>
+  <script defer src="atlas/motion.js"></script>
+  <script defer src="atlas/works.js"></script>
+  <script defer src="atlas/trail.js"></script>
+  <link rel="stylesheet" href="atlas/exhibition.css">
+  <script defer src="atlas/sound.js"></script>
+  <script defer src="gallery.js"></script>
+  <meta name="format-detection" content="telephone=no">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="万界之间">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <link rel="apple-touch-icon" href="images/touch-icon.png">
+  <link rel="manifest" href="manifest.webmanifest">
+  <script defer src="offline.js"></script>
+  <link rel="stylesheet" href="offline.css">
+  <link rel="stylesheet" href="phone.css">
+</head>
+<body class="portfolio">
+  <svg class="symbols" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
+    <symbol id="next" viewBox="0 0 32 24"><path d="M1 12h29M20 2l10 10-10 10"/></symbol>
+    <symbol id="open" viewBox="0 0 24 24"><path d="M4 20 20 4M5 4h15v15"/></symbol>
+    <symbol id="close" viewBox="0 0 24 24"><path d="M3 3l18 18M3 21 21 3"/></symbol>
+    <symbol id="expand" viewBox="0 0 24 24"><path d="M2 9V3h6m8 0h6v6m0 6v6h-6m-8 0H2v-6"/></symbol>
+    <symbol id="shrink" viewBox="0 0 24 24"><path d="M8 2v6H2m20 0h-6V2m0 20v-6h6M2 16h6v6"/></symbol>
+    <symbol id="globe" viewBox="0 0 24 24">
+      <circle cx="12" cy="12" r="9.5"/><ellipse cx="12" cy="12" rx="4.2" ry="9.5"/><path d="M2.5 12h19M4.4 6.4Q12 10 19.6 6.4M4.4 17.6Q12 14 19.6 17.6"/>
+    </symbol>
+    <symbol id="compass" viewBox="0 0 48 48">
+      <circle cx="24" cy="24" r="17.5" stroke-width=".85"/><path d="M10 10 38 38M38 10 10 38" stroke-width=".8"/>
+      <path fill="currentColor" stroke="none" d="m24 0 3 20 21 4-21 3-3 21-3-21-21-3 21-4Z"/>
+    </symbol>
+    <symbol id="mosaic" viewBox="0 0 24 24"><path d="M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h7v7h-7z"/></symbol>
+    <symbol id="rows" viewBox="0 0 24 24"><path d="M2 5h4m3 0h13M2 12h4m3 0h13M2 19h4m3 0h13"/></symbol>
+  </svg>
+  <header>
+    <a class="to-globe" href="index.html#earth" data-label="返回地球|Return to Earth">
+      <span class="brand"><img src="images/atlas-mark.png" alt="余萧 YUXIAO"></span>
+      <span class="earth-label"><svg aria-hidden="true"><use href="#globe"/></svg><span data-zh="地球" data-en="Earth"></span></span>
+    </a>
+    <nav data-label="主导航|Main navigation">
+      <a href="#works" aria-current="page" data-zh="精选作品" data-en="Works"></a>
+      <a href="#archive" data-zh="影像档案" data-en="Archive"></a>
+      <a href="#about" data-zh="关于我" data-en="About"></a>
+    </nav>
+    <div class="tools">
+      <button id="language" type="button" data-zh="EN" data-en="中" data-label="English|切换到中文"></button>
+      <button id="fullscreen" type="button" class="icon" data-label="全屏|Full screen"><svg><use href="#expand"/></svg></button>
+    </div>
+  </header>
+  <main>
+    <section id="works" class="stage" data-label="精选作品|Selected works">
+      <div id="backdrop" aria-hidden="true"></div>
+      <div class="caption">
+        <div class="coordinates" data-label="作品在地球上的标点，非拍摄地点|Map point for this work, not a shooting location" role="group"><svg aria-hidden="true"><use href="#compass"/></svg><span id="coordinates"></span></div>
+        <div aria-live="polite" aria-atomic="true" id="heading">
+          <h1 id="title"></h1>
+          <p id="subtitle"></p>
+        </div>
+        <div class="stage-actions">
+          <button class="action" id="view"><span id="view-label"></span><svg aria-hidden="true"><use href="#open"/></svg></button>
+          <a id="locate"><svg aria-hidden="true"><use href="#globe"/></svg><span data-zh="在地球上查看" data-en="View on Earth"></span></a>
+        </div>
+      </div>
+      <div class="selector">
+        <div class="controls">
+          <button class="icon prev" id="prev" data-label="上一系列|Previous series"><svg><use href="#next"/></svg></button>
+          <button class="icon" id="nextSeries" data-label="下一系列|Next series"><svg><use href="#next"/></svg></button>
+          <div class="count"><span id="index"></span><span class="meter"><i></i></span><span id="total"></span></div>
+        </div>
+        <div id="thumbs" role="group" data-label="选择作品|Choose a work"></div>
+      </div>
+    </section>
+    <section id="archive" hidden>
+      <div class="archive-index">
+        <h1 data-zh="影像档案" data-en="Archive"></h1>
+        <div class="archive-tools">
+          <span id="inventory" role="status"></span>
+          <div role="group" data-label="显示方式|Choose layout">
+            <button class="icon" id="grid-mode" data-label="网格视图|Grid view" aria-pressed="true"><svg><use href="#mosaic"/></svg></button>
+            <button class="icon" id="list-mode" data-label="列表视图|List view" aria-pressed="false"><svg><use href="#rows"/></svg></button>
+          </div>
+        </div>
+        <div id="filters" role="group" data-label="按角色筛选|Filter by character"></div>
+      </div>
+      <div class="collection">
+        <div id="grid"></div>
+        <div id="archive-note" hidden>
+          <svg aria-hidden="true"><use href="#compass"/></svg>
+          <p id="archive-story"></p>
+          <a id="archive-location" class="minor-link"><span data-zh="在地球上查看" data-en="View on Earth"></span><svg aria-hidden="true"><use href="#open"/></svg></a>
+        </div>
+      </div>
+    </section>
+    <section id="about" hidden>
+      <button id="profile-work">
+        <span id="portrait"></span>
+        <span class="work-credit"><span id="profile-title"></span><svg aria-hidden="true"><use href="#open"/></svg></span>
+      </button>
+      <div class="profile-info">
+        <div class="bio">
+          <div class="identity">
+            <h1 data-zh="余萧" data-en="Yuxiao"></h1>
+            <span data-zh="Yuxiao" data-en="余萧"></span>
+          </div>
+          <p class="role" data-zh="Cosplay 摄影师与视觉合成师" data-en="Cosplay photographer and compositor"></p>
+        </div>
+        <div class="bio-footer">
+          <div class="studio-logo"><img src="images/lumen.png" alt="麓梦工作室 Lumen Capture"></div>
+          <div class="socials">
+            <a href="https://xhslink.com/o/2xwkT1Xra10" target="_blank" rel="noopener noreferrer"><span data-zh="小红书" data-en="Xiaohongshu"></span><svg><use href="#open"/></svg></a>
+            <button type="button" class="douyin" data-label="复制抖音昵称 余萧Yuxiao.|Copy Douyin name 余萧Yuxiao."><span data-zh="抖音" data-en="Douyin"></span> 余萧Yuxiao.<svg viewBox="0 0 24 24"><rect x="8" y="8" width="12" height="13" rx="1"/><path d="M15 5V3H3v13h2"/></svg></button>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+  <div id="notice" role="status" hidden></div>
+  <dialog id="viewer" aria-labelledby="frameTitle">
+    <div class="view-top">
+      <h2 id="frameTitle"></h2>
+      <button class="wave-button" id="archive-sound"><span id="score-title"></span></button>
+      <button id="archive-zoom">＋</button>
+      <button class="icon" id="dismiss" data-label="关闭|Close" autofocus><svg><use href="#close"/></svg></button>
+    </div>
+    <div id="photo"></div>
+    <div class="view-bottom">
+      <button id="prevFrame" class="icon prev" data-label="上一张|Previous frame"><svg><use href="#next"/></svg></button>
+      <span id="position" aria-live="polite"></span>
+      <button id="nextFrame" class="icon" data-label="下一张|Next frame"><svg><use href="#next"/></svg></button>
+    </div>
+  </dialog>
+</body>
+</html>
