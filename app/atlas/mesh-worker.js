@@ -71,6 +71,7 @@ const AtlasLandmarks = (() => {
   const enabled = !new URLSearchParams(location.search).has('classic');
   // Axis relative to north, radius in globe units and coloured enamel.
   const sites = {
+    13:[9,.020,0x992330],
     12:[8,.020,0x893529],
     7:[22,.022,0x258b9b], 6:[18,.020,0x982d2d], 4:[16,.020,0x258675],
     8:[12,.020,0x1a6984], 5:[-51,.019,0x30586e], 1:[-28,.019,0x61bbd2],
@@ -86,6 +87,7 @@ const AtlasLandmarks = (() => {
     0x514d4b,0x48824d,0x146975,0xd2f5fa,0x526c32,0xd8a565,0xf0faff,0x8e2a26,
     0xffab49,0xeab163,0xff5c11,0x90d5de,0xc1d3df,0xb3a487];
   const stains={
+    13:{0:0xb98332,1:0xf4ce81,3:0x885840,4:0xffefcf,5:0xc5aa86,6:0x3e5562,7:0x213969,12:0x970e23,14:0x956456,15:0x796451,16:0x546836,19:0x707f41,20:0xdac3a4,22:0xae0c24,28:0xd9c2a6},
     12:{0:0x875231,1:0xc89864,2:0x373337,4:0xdfc8a7,5:0x928476,6:0x63534b,14:0x845645,15:0x504848,16:0x606132,17:0x275663,18:0xc0d6d0,19:0x736935,22:0xac1720,28:0xb39c82},
     7:{0:0x9c7852,1:0xcca575,2:0x293844,4:0x92a3a4,5:0x4a5359,15:0x243541,17:0x077095,28:0x455461},
     6:{3:0x844a30,4:0xf7e2c5,7:0x882529,12:0x8d3024,28:0xd6b498},
@@ -100,6 +102,7 @@ const AtlasLandmarks = (() => {
   };
   const palette=id=>colors.map((c,i)=>stains[id][i]??(i===enamel?sites[id][2]:c));
   const climate={
+    13:[[-.66,-.45,.74],[2.48,1.95,1.48],[.386,.491,.62],[1.,.826,.634,.25]],
     12:[[-.66,.86,.455],[2.54,1.53,.78],[.37,.383,.427],[.99,.783,.578,.28]],
     // Direction towards sun, incident light, skylight, airborne scattering.
     7: [[.48,.49,.76],[.66,1.19,1.65],[.158,.264,.42],[.12,.58,.79,.35]],
@@ -1012,9 +1015,209 @@ const AtlasLandmarks = (() => {
       for(let j=0;j<5;j++)grove(-.793+.103*j,.19+.047*j,.076,.28+rand()*.22,4,.242);
     }
 
+    function usk(){
+      bank(basalt,moss,(x,y,r,k)=>.094+.026*sin(3*x+4*y)+.016*sin(8*y-5*x)+.032*y-.108*smooth((r-.89)/.43));
+      for(let i=0;i<36;i++){
+        const a=tau*i/36,x=1.013*sin(a),y=-.786*cos(a);
+        if(abs(x)<.334&&y<0)continue;
+        crag(x,y,-.062,.119+.071*rand(),.116+.047*rand(),.162+.044*rand(),basalt,moss,8);
+        if(i%3===1)grove(x,y,.063,.154+.06*rand(),2,.071);
+      }
+      for(let s of [-1,1]){
+        for(let i=0;i<10;i++){
+          const a=(.225+i*.246)*s, x=1.066*sin(a),y=-.941*cos(a);
+          if(abs(x)<.335)continue;
+          crag(x,y,-.049,.121,.108,.132+.11*max(0,y)+.034*rand(),rock,moss,7);
+          if(abs(x)>.41&&y>-.58)grove(x,y,.073,.237+.15*rand(),2,.098);
+        }
+      }
+    }
+    function caerleon(){
+      // All free edges stream toward local -X, independent of the arcade bearing.
+      const flagYaw=PI;
+      const ellipse=(a,r,z)=>[1.107*r*sin(a),-.847*r*cos(a),z];
+      const band=(i,j,u,v,b,h,m,steps)=>{const P=ellipse;
+        for(let k=0;k<steps;k++){
+          const a=i+(j-i)*k/steps,t=i+(j-i)*(k+1)/steps;
+          face(m,P(a,u,h),P(a,v,h),P(t,v,h),P(t,u,h));
+          face(m,P(a,v,b),P(t,v,b),P(t,v,h),P(a,v,h));
+          if(u>0)face(m,P(a,u,b),P(a,u,h),P(t,u,h),P(t,u,b));
+        }
+        for(let a of [i,j])face(m,P(a,u,b),P(a,v,b),P(a,v,h),P(a,u,h));
+      };
+      phase(.074,.23);
+      band(0,tau,0,.941,-.026,.161,sand,small?48:98);
+      // Flagstones and gilded inlay ring the central medallion.
+      for(let k=0;k<4;k++)band(0,tau,.25+.072*k,.25+.072*k+.004,.160,.162,masonry,66);
+      disk(0,0,.161,.273,.004,pearl,48);
+      ring(.261,.165,.012,.004,brass,52);
+      ring(.218,.165,.005,.004,brass,52);
+      for(let j=0;j<16;j++)place(0,0,j*PI/8,()=>{
+        const R=j%2?.121:.208;
+        face(brass,[0,R,.169],[-.027,.064,.169],[0,.022,.169]);
+        face(gilt,[0,R,.169],[.027,.064,.169],[0,.022,.169]);
+      });
+      // The floor runner is pinned to the stone. Only free-hanging fabric uses cloth (wind).
+      const carpet=ruby;
+      const runner=(front,back,top,w)=>{
+        const y=(back+front)*.5,d=back-front;
+        box(0,y,top-.005,w,d,.005,carpet);
+        for(const s of [-1,1])box(s*(w*.5-.012),y,top-.001,.004,d,.002,gilt);
+      };
+      runner(-.802,-.251,.168,.236);
+      for(let j=0;j<7;j++){
+        const front=-1.117+j*.045,top=.030+.023*j;
+        box(0,-1.091+j*.045,.002,.378,.046,.023*(j+1),masonry);
+        runner(front,front+.045,top,.236);
+        box(0,front+.002,top-.025,.236,.004,.025,carpet);
+        for(let s of [-1,1])box(.19*s,-1.091+j*.045,.001,.036,.045,.06+.023*j,masonry);
+      }
+      const drape=(x,y,z,w,h,mat=cloth)=>{
+        const edge=(u,v)=>[x+(u-.5)*w,y-.011*sin(tau*4*u)-.014*v-.009*sin(5*v+3*u),z-h*v+.031*abs(2*u-1)*v];
+        let count=small?5:16;
+        for(let j=0;j<count;j++)for(let v of [0,.92]){
+          let u=j/count,t=(j+1)/count,l=v===0?.92:1;
+          face(v===0?mat:gilt,edge(u,v),edge(u,l),edge(t,l),edge(t,v));
+        }
+      };
+      const swag=(x,y,z,w,h)=>{
+        const p=(u,v)=>[x+(u-.5)*w,y-.014*sin(PI*u)-.008*v,z-h*(sin(PI*u)*.79+.22*v)];
+        for(let j=0;j<12;j++)for(let r of [0,.895]){
+          const a=j/12,b=(j+1)/12,t=r===0?.895:1;
+          face(r===0?cloth:gilt,p(a,r),p(a,t),p(b,t),p(b,r));
+        }
+      };
+      // Tiered seating with four entrances. The front rows are low for a clear sight line.
+      for(let i=0;i<24;i++){
+        let a=(i+.5)*tau/24,front=cos(a)>.53;
+        if(i===0||i===23||i===11||i===12)continue;
+        phase(.1+.128*(1-cos(a)),.64);
+        let r0=a-PI/24,r1=a+PI/24;
+        const n=front?3:6;
+        for(let j=0;j<n;j++){
+          let r=.444+j*.061,b=.18+j*.046;
+          band(r0+.003,r1-.003,r,r+.064,.114,b,masonry,small?2:4);
+          band(r0+.005,r1-.005,r+.006,r+.064,b,b+.013,j%3?rock:pearl,small?2:4);
+        }
+        band(r0,r1,front?.619:.796,.915,.093,front?.274:.443,basalt,3);
+        band(r0,r1,front?.623:.793,.923,front?.274:.443,front?.294:.471,pearl,3);
+        const u=ellipse(a,.847,0),half=PI/24;
+        const yaw=Math.atan2(.847*sin(a),1.107*cos(a)),w=2*.847*sin(half)*hypot(1.107*cos(a),.847*sin(a));
+        if(front){
+          place(u[0],u[1],yaw,()=>{box(0,-.043,.153,w,.042,.105,rock);box(0,-.052,.25,w,.06,.027,masonry)});
+          continue;
+        }
+        if(abs(a-PI)<.59)continue;
+        place(u[0],u[1],yaw,()=>{
+          phase(.32+.067*(i%3),.933);
+          const H=.47;
+          arch(0,0,H,w*.737,.159,.076,.027,masonry);
+          box(0,0,H+.16+w*.361,w+.004,.095,.043,masonry);
+          box(0,0,H+.19+w*.361,w+.006,.115,.016,pearl);
+          box(w*.46,0,H-.019,.042,.114,.237,masonry);
+          box(w*.46,0,H+.179,.058,.134,.032,pearl);
+          for(let s of [-1,1]){
+            box(0,s*.056,H+.183+w*.361,w,.011,.01,brass);
+            if(s>0)swag(0,.065,H+.185+w*.36,w*.951,.066);
+            else swag(0,-.055,H+.185+w*.36,w*.951,.066);
+          }
+          if(i%2===0){
+            drape(w*.441,-.072,.717,.086,.235);
+            drape(w*.441,.085,.707,.08,.215);
+            place(w*.404,0,flagYaw-yaw,()=>banner(0,0,.75,.14+.04*rand(),cloth));
+          }
+          for(let j=0;j<4;j++){
+            let X=w*(j-1.5)*.25,Y=-.085;
+            box(X,Y,.317,w*.243,.023,.048,rock);
+          }
+        });
+      }
+      // A raised royal chair. Draperies wrap the canopy; the view axis stays open.
+      phase(.42,1.176); // Preserve the original lift of the canopy after removing its poles.
+      // Fit all nine folds between the medallion and the face of the dais.
+      const run=.0265,rise=(.48-.159)/9;
+      for(let j=0;j<9;j++){
+        const front=.066+run*j,base=.164+rise*j;
+        box(0,front+.003+run*.5,.159,.494,run+.001,rise*(j+1)-.0005,pearl);
+        runner(front,front+run,base+rise,.226);
+        box(0,front+.002,base-.002,.226,.004,rise+.002,carpet);
+        for(const s of [-1,1])box(.101*s,front,base-.001,.004,.002,rise+.002,gilt);
+      }
+      box(0,.523,.132,.784,.484,.319,masonry,.975);
+      box(0,.53,.448,.805,.497,.032,pearl);
+      runner(.066+run*9,.601,.485,.226);
+      for(let s of [-1,1]){
+        for(let j=0;j<3;j++){
+          let a=s*(.34+.206*j),x=.913*sin(a),y=-.735*cos(a);
+          place(x,y,a,()=>{
+            box(0,0,.255,.11,.112,.085,masonry,.91);
+            box(0,0,.337,.127,.124,.012,gilt);
+            disk(0,0,.349,.039,.061,brass,10,.065);
+            disk(0,0,.406,.07,.012,pearl,12);
+            for(let k=0;k<(small?4:15);k++){
+              let X=.06*sin(k*2.4)*Math.sqrt(k/15),Y=.06*cos(k*2.4)*Math.sqrt(k/15),h=.014+.036*rand();
+              crag(X,Y,.41,.021,.019,h,leaf,k%3?ruby:leaf,5)
+            }
+          });
+        }
+        for(let i=0;i<3;i++){
+          let a=s*(.35+.249*i);
+          place(.994*sin(a),-.776*cos(a),Math.atan2(.847*sin(a),1.107*cos(a)),()=>swag(0,-.021,.286,.225,.084));
+        }
+      }
+      for(const s of [-1,1]){
+        for(let i=0;i<3;i++){
+          const x=s*(.263+i*.135);
+          box(x,.516,.198,.109,.408,.276,rock);
+          box(x,.516,.474,.125,.426,.026,pearl);
+          for(const y of [.344,.695])column(x,y,.495,.024,.436);
+          if(i===2)for(let j=0;j<2;j++)column(x,.462+.12*j,.495,.018,.436);
+        }
+        drape(s*.407,.302,.938,.155,.367);
+        drape(s*.273,.301,.946,.064,.416);
+        for(let j=0;j<4;j++){
+          box(s*.264,.064+.062*j,.16,.041,.068,.055+j*.058,masonry);
+          box(s*.264,.064+.062*j,.211+j*.058,.05,.069,.011,gilt);
+        }
+        disk(s*.267,.249,.405,.037,.064,brass,12,.017);
+        disk(s*.267,.249,.468,.034,.021,gilt,12);
+        finial(s*.267,.249,.486,.066);
+        arch(s*.239,.678,.489,.11,.256,.079,.022,masonry);
+        arch(s*.409,.678,.489,.11,.256,.079,.022,masonry);
+      }
+      arch(0,.675,.479,.332,.233,.081,.03,pearl);
+      box(0,.637,.485,.23,.045,.301,brass,.89);
+      box(0,.606,.493,.194,.033,.272,enamel,.91);
+      for(let i=0;i<9;i++){
+        const a=i*PI/4.5;box(.039*sin(a),.584,.68+.044*cos(a),.011,.012,.014,gilt);
+      }
+      for(let s of [-1,1])box(s*.079,.585,.605,.005,.01,.151,brass);
+      box(0,.563,.483,.222,.141,.085,brass);
+      box(0,.559,.566,.24,.15,.027,cloth);
+      for(let s of [-1,1]){
+        box(.109*s,.545,.569,.025,.137,.072,gilt);
+        finial(.092*s,.619,.77,.061);
+      }
+      phase(.64,1.167);
+      box(0,.525,.919,1.134,.452,.043,masonry);
+      box(0,.525,.955,1.174,.483,.02,gilt);
+      swag(0,.311,.952,.5,.115);
+      for(let s of [-1,1]){
+        ridge(s*.407,.523,.972,.374,.5,.093,copper,masonry);
+        box(s*.409,.279,.935,.371,.034,.023,brass);
+      }
+      ridge(0,.528,.974,.684,.556,.192,slate,pearl);
+      for(const s of [-1,1])for(let i=0;i<20;i++){
+        const x=(i+.5)/20;
+        box(s*.34*x,.246,1.149-x*.191,.022,.025,.024,gilt);
+      }
+      for(let j=0;j<9;j++)box((j-4)*.046,.24,1.012,.014,.018,.092-.016*abs(j-4),brass);
+      place(0,.228,0,()=>{for(let j=0;j<12;j++)face(gilt,[0,.005,1.057],[.061*cos(j*tau/12),0,1.057+.061*sin(j*tau/12)],[.061*cos((j+1)*tau/12),0,1.057+.061*sin((j+1)*tau/12)])});
+    }
+
     function foundation(){
       phase(0,.18);
-      ({12:camelBanks,7:underworld,6:forum,4:jungle,8:delta,5:headland,1:floe,9:ramparts,10:highland,11:lotusPond})[id]();
+      ({12:camelBanks,13:usk,7:underworld,6:forum,4:jungle,8:delta,5:headland,1:floe,9:ramparts,10:highland,11:lotusPond})[id]();
     }
     function stair(x,y,z,w,run,rise,n,m=pearl){
       n=small?max(4,n>>1):n;
@@ -1116,7 +1319,7 @@ const AtlasLandmarks = (() => {
         const a=rand()*tau,l=r*Math.sqrt(rand()),v=h*(.421+.81*rand());
         const X=x+l*cos(a),Y=y+l*sin(a);
         disk(X,Y,foot-.071,v*.041,.838*v+.071,timber,5,v*.009);
-        if(id===4||id===11||id===12){
+        if(id===4||id===11||id===13||id===12){
           for(let i=0;i<7;i++){
             const theta=tau*i*.381+a,L=v*.226*(1.-i*.098);
             const dx=cos(theta)*L,dy=sin(theta)*L,Z=foot+v*(.493+.066*i);
@@ -1790,7 +1993,7 @@ const AtlasLandmarks = (() => {
     }
     foundation();
     structureStart??=vertices.length;
-    ({12:slaughterbridge,7:sevenGates,6:rotunda,4:rainTemple,8:nile,5:coast,1:ice,9:chapel,10:keep,11:madanKamdev})[id]();
+    ({12:slaughterbridge,13:caerleon,7:sevenGates,6:rotunda,4:rainTemple,8:nile,5:coast,1:ice,9:chapel,10:keep,11:madanKamdev})[id]();
     phase(1);
     const key=id+(small?'s':'');
     if(!profiles.has(key))profiles.set(key,profile(vertices,structureStart));

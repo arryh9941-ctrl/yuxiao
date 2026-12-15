@@ -15,18 +15,59 @@
     a:hover{color:#965217}
     small{display:block;margin:.6em 0;color:#586453}
   </style>
-</head>
+<style>/* Interaction feedback for the existing title, sites, gallery and secondary pages.
+   Individual transform properties preserve camera, layout and viewer transforms. */
+@media (prefers-reduced-motion:no-preference) {
+  body:not(.still) :where(button,a,summary,select,input[type=range]):not(.pin) {
+    -webkit-tap-highlight-color:transparent;
+  }
+  body:not(.still) :where(button,a,summary,select,input[type=range]):not(.pin):active {
+    scale:.965;
+    transition-duration:95ms;
+  }
+  body:not(.still) :where(#landing,#viewer,#detail,#farewell,.portfolio,#intro) :where(button,a):not(:disabled):active svg {
+    scale:.9;
+    transition:scale .12s ease;
+  }
+  body:not(.still) :where(#landing,#viewer,#detail,#farewell,.portfolio,#intro) :where(button,a) svg {
+    transition:scale .3s cubic-bezier(.18,.9,.24,1.35);
+  }
+  body:not(.still) #landing.arrived .rail, body:not(.still) #detail.open .paper-top,
+  body:not(.still) #viewer[open] .viewer-top,body:not(.still) #viewer[open] .viewer-foot,
+  body:not(.still) #farewell[open] .travel-book,body:not(.still) #book-list > *,
+  body.portfolio:not(.still) main > section:not([hidden]), body.portfolio:not(.still) #viewer[open] > header {
+    animation:control-arrival .36s cubic-bezier(.19,.81,.18,1);
+  }
+  body:not(.still) :where(#viewer-guide,#orbit-help,#visit-notice):not([hidden]) {
+    animation:control-arrival .34s ease-out;
+  }
+  body:not(.still) #menu details[open] > :not(summary) {
+    animation:control-arrival .25s ease-out;
+  }
+  @keyframes control-arrival { from {opacity:0;translate:0 7px} }
+}
+@media (prefers-reduced-motion:reduce){
+  .portfolio *,body:not([data-mode]) a { transition-duration:.01ms!important; animation-duration:.01ms!important; }
+}
+@media (prefers-reduced-motion:no-preference) {
+  body:not([data-mode]):not(.portfolio) main { animation:control-arrival .32s ease-out; }
+  body:not([data-mode]):not(.portfolio) a { transition:color .16s,opacity .16s,scale .18s; }
+  body:not([data-mode]):not(.portfolio) a:active { opacity:.68; }
+  body.portfolio:not(.still) :is(#works,#archive,#about):not([hidden]) { animation:control-arrival .35s ease-out; }
+}
+body.portfolio.still * { transition:none!important; animation:none!important; }
+
+</style></head>
 <body><main>
   <a href="../index.html#earth">← 回到地球 / Back to Earth</a>
   <h1>万界之间 · Between Worlds</h1>
   <h2>作品 / Artworks</h2>
-  <p>后期合成　余萧 Yuxiao · 2024–2026</p>
   <p>地球上的位置依作品意境编排，与实际拍摄地点无关。<small lang="en">The locations are imaginative settings for the artworks. They do not identify the locations of the shoots.</small></p>
   <h2>音乐与环境声 / Music and ambience</h2>
-  <p>开场与地球总览使用原创配乐《蓝弧之外》。25 条交互音效由振荡器、滤波噪声和共振模型合成。
-    <small lang="en">Beyond the Blue Limb accompanies the title and globe. The 25 interface sounds use oscillators, filtered noise and resonators.</small></p>
-  <p>八首原创配乐均采用双耳混音。玛修的《白夜未熄》为纯器乐版，其余七首融入了各自场景的环境声。
-    <small lang="en">Eight original scores in binaural stereo. Mash’s Daylight Within is purely instrumental. The other seven scores include sounds from their respective scenes.</small></p>
+  <p>《蓝弧之外》伴随开场和地球总览。探索途中，26 个交互音效与 11 条移动声源随旅程展开。
+    <small lang="en">Beyond the Blue Limb accompanies the title and globe. The journey features 26 interaction sounds and 11 moving sources.</small></p>
+  <p>原创配乐与各地环境分轨播放。可选耳机空间声或扬声器立体声。玛修的《白夜未熄》和迦摩的《莲间一息》采用器乐版。
+    <small lang="en">Original scores are mixed with the sound of each location. Listen in spatial headphones or speaker stereo. Daylight Within and A Breath Among Lotuses are instrumental.</small></p>
   <p>特拉洛克《雨落石阶》 · 图坦卡蒙《风过金城》
     <small lang="en">Tlaloc (Rain on Stone) · Tutankhamun (Wind over Gold)</small></p>
   <p>埃列什基伽勒《七门之下》 · 凯尼斯《逆潮者》
@@ -35,6 +76,12 @@
     <small lang="en">Mash Kyrielight (Daylight Within) · Sodom’s Beast / Draco (The Private Banquet)</small></p>
   <p>贞德《残垣祷歌》 · 贝德维尔《城下之誓》
     <small lang="en">Jeanne d’Arc (A Prayer at the Broken Wall) · Bedivere (Oath Before the Walls)</small></p>
+  <p>迦摩《莲间一息》
+    <small lang="en">Kama (A Breath Among Lotuses)</small></p>
+  <p>莫德雷德《王不曾唤我》 · 卡梅尔河畔
+    <small lang="en">Mordred (The King Never Called My Name) · River Camel</small></p>
+  <p>阿尔托莉雅·潘德拉贡《风替我加冕》 · 卡尔利昂
+    <small lang="en">Altria Pendragon (Crowned by the Wind) · Caerleon</small></p>
   <p><a href="https://github.com/Tonejs/audio/blob/master/salamander/README">Salamander Grand Piano V2</a> · Alexander Holm,
     <a href="https://creativecommons.org/licenses/by/3.0/">CC BY</a>. 钢琴单音经剪辑、移调、编配与混音。<small lang="en">Individual piano notes were edited, transposed, arranged and mixed.</small></p>
   <p><a href="https://github.com/sgossner/VSCO-2-CE">VS Chamber Orchestra 2 Community Edition</a> · Versilian Studios, CC0 1.0.<br>
@@ -46,8 +93,8 @@
   <p><a href="https://science.nasa.gov/earth/earth-observatory/earth-at-night/maps/">Black Marble 2016</a> · NASA Earth Observatory, night lights based on Suomi NPP VIIRS observations.</p>
   <p><a href="https://commons.wikimedia.org/wiki/File:Solarsystemscope_texture_8k_earth_clouds.jpg">Earth Clouds, 8K</a> · <a href="https://www.solarsystemscope.com/textures/">Solar System Scope</a> / inove, via Wikimedia Commons, licensed under <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>.</p>
   <p>地表影像经过裁切、拼接与压缩。山脉根据高程起伏，垂直比例适当放大。灰度云图分层移动，云影、波光和河流动效为视觉模拟，不代表实时天气和水文观测。<small lang="en">Surface imagery was cropped, stitched and compressed. Terrain uses scaled elevations with vertical exaggeration. The cloud map was converted to grayscale and animated in layers. Cloud shadows, waves and river flow are simulations. They do not show current weather or measured currents.</small></p>
-  <h2>八境 / Eight realms</h2>
-  <p>八组机械地标按作品的策展坐标锚定在地球上。地形和建筑共用 WebGL 相机与深度缓冲。<small lang="en">Eight original mechanical miniatures are anchored at the works’ curatorial coordinates. The terrain and buildings share a WebGL camera and depth buffer.</small></p>
+  <h2>地标与场景 / Landmarks and settings</h2>
+  <p>每处地标都对应地球上的一个作品点位。地形和建筑共用 WebGL 相机与深度缓冲。<small lang="en">Each miniature marks a work’s location on the globe. The terrain and buildings share a WebGL camera and depth buffer.</small></p>
   <p>低空的山谷、植被、湖泊与气候按各作品的设定生成。下拖抬高视角，可看回地理底图。<small lang="en">The valleys, vegetation, lakes and weather are imagined for each work. Drag down to return to the geographic relief.</small></p>
   <p><a href="https://polyhaven.com/license">Poly Haven · CC0 1.0</a>　地表与法线 / Surfaces and normals<br>
     <a href="https://polyhaven.com/a/rock_face_03">Rock Face 03</a> · Dario Barresi, Rico Cilliers<br>

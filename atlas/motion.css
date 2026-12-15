@@ -1,8 +1,8 @@
 .motion-plane {position:absolute;inset:0;width:100%;height:100%;object-fit:contain;pointer-events:none}
-.motion-bar {position:absolute;z-index:4;bottom:calc(67px + env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);display:flex;align-items:center;white-space:nowrap;padding:3px;border-radius:30px;background:#081012bf;border:1px solid #e6e4da40;transition:opacity .3s}
+.motion-bar {position:absolute;z-index:4;bottom:calc(67px + var(--in-bottom,0px));left:50%;transform:translateX(-50%);display:flex;align-items:center;white-space:nowrap;padding:3px;border-radius:30px;background:#081012bf;border:1px solid #e6e4da40;transition:opacity .3s}
 .motion-bar button {background:transparent;border:none;color:#fffdf6;font:500 12px/1.2 system-ui;letter-spacing:.06em;cursor:pointer;margin:0;padding:10px 15px;border-radius:30px}
 .motion-bar button:hover,.motion-bar button:focus-visible {background:#ffffff21}
 .motion-bar[hidden],.motion-plane[hidden],.motion-bar [hidden] {display:none}
 #viewer.resting .motion-bar {opacity:0;pointer-events:none}
 #photo {position:relative;overflow:hidden}
-@media (max-height:540px) and (min-width:540px) {.motion-bar{left:calc(12px + env(safe-area-inset-left));transform:none;bottom:calc(10px + env(safe-area-inset-bottom))}}
+@media (max-height:540px) and (min-width:540px) {.motion-bar{left:calc(12px + var(--in-left,0px));transform:none;bottom:calc(10px + var(--in-bottom,0px))}}

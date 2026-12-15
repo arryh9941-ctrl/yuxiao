@@ -78,7 +78,7 @@
       copy==='retry'?failure(download?.reason):
       saved?lang('作品与音乐可离线使用。','Art and music are available offline.'):
       !standalone && ios?lang('Safari 共享 → 添加到主屏幕。请从新图标打开后保存离线版。','In Safari, share and add to Home Screen. Save offline from the new icon.'):
-      lang('含 10 组作品与配乐，建议使用无线网络。','All 10 series and scores. Wi-Fi recommended.');
+      lang('含 11 组作品与配乐，建议使用无线网络。','All 11 series and scores. Wi-Fi recommended.');
     if (busy && download?.total) {
       const {bytes,length,done,total,retries,tight}=download;
       const {percent,amounts}=meter(bytes,length,retries);

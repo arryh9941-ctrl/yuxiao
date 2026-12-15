@@ -89,9 +89,19 @@ uniform sampler2D layerTex, fieldTex;
 uniform vec2 gaze;
 uniform float t, sceneKind;
 uniform bool intact;
+// Radial waves on an oblique water plane, separated from the protected plate.
+float rings(vec2 p, float seconds) {
+  float r=length(p*vec2(2.35,3.9));
+  return sin(69.*r-4.6*seconds)*exp(-3.3*r)*(1.-smoothstep(.46,.73,r));
+}
+float lensEdge(vec2 p,float radius) {
+  float d=length(p*vec2(2.35,1.))/radius;
+  return smoothstep(.64,.98,d)*(1.-smoothstep(.98,1.18,d));
+}
 void main() {
   vec2 uv = sampleUV;
   float light = highlight;
+  vec3 air=vec3(0.);
   if (intact) {
     // R is depth, G is full-frame subject protection, B local wind/water.
     // Map every pixel back to the same intact colour plate. There are no
@@ -103,7 +113,33 @@ void main() {
     vec2 offset=(field.r-.5)*gaze;
     float breeze = sin(phase) + .29*sin(phase*1.51+2.6);
     float f = field.b;
-    if (sceneKind==1.) {
+    if (sceneKind==9.) {
+      // A low sun moves across the pool. Wakes originate at the submerged step.
+      float pool=smoothstep(.812,.893,y)*smoothstep(.21,.37,x)*(1.-smoothstep(.604,.703,x));
+      float wake=rings(uv-vec2(.504,.942),t)+.72*rings(uv-vec2(.531,.887),t-.79);
+      float swell=sin(178.*y+3.4*sin(21.*x+1.43*t)-2.07*t);
+      float caustic=sin(103.*x+96.*y+1.63*t+swell*1.17);
+      float ridge=pool*(swell*.4+caustic*.24+wake*1.16);
+      offset+=vec2(.00092*ridge,.0024*ridge);
+      float rim=lensEdge(uv-vec2(.216,.731),.159)+lensEdge(uv-vec2(.737,.87),.186);
+      float glass=rim*sin(32.*x+12.*y-1.53*t);
+      offset+=vec2(.0005*glass,.0021*glass);
+      light+=.074*glass+.096*ridge+.035*f*sin(1.18*t+27.*x+3.*y);
+      air+=vec3(.61,.95,1.)*(.115*pool*smoothstep(.63,1.34,ridge)+.09*rim*smoothstep(.64,1.,glass));
+      air+=vec3(1.,.91,.58)*.046*f*(.5+.5*sin(22.*x+7.*y-1.14*t));
+    } else if (sceneKind==10.) {
+      // Mist behind the figure moves slowly against the near slant of the rain.
+      float fog=sin(18.*x+3.1*y+.54*t+sin(13.*y-.57*t));
+      float depth=smoothstep(.12,.46,y)*(1.-smoothstep(.62,.94,y));
+      float fieldLight=.46+.29*sin(1.37*t)+.18*sin(2.68*t+.94);
+      float left=length((uv-vec2(.37,.642))*vec2(2.35,1.));
+      float right=length((uv-vec2(.624,.568))*vec2(2.35,1.));
+      float arc=exp(-13.*left)+exp(-11.*right);
+      air+=vec3(.26,.68,1.)*arc*(.12+.4*fieldLight);
+      air+=vec3(.46,.71,.86)*(.04+.038*fog)*depth;
+      light+=.037*depth*fog+.076*arc*sin(2.1*t+23.*y);
+      offset+=f*vec2(.00062*breeze,.0009*cos(phase));
+    } else if (sceneKind==1.) {
       float water=smoothstep(.795,.951,y);
       float ripples=sin(141.*y-2.57*t+sin(28.*x+1.97*t))+.45*sin(83.*x+167.*y+t*2.1);
       offset += f * vec2(.0012*breeze+.0012*water*ripples,.0046*sin(1.43*t+16.*x)*(1.-water)+.00165*water*ripples);
@@ -125,9 +161,10 @@ void main() {
     float boundary=smoothstep(.0,.061,min(min(x,1.-x),min(y,1.-y)));
     uv -= offset*freeSpace*boundary;
     light *= freeSpace;
+    air *= freeSpace;
   }
   vec4 c = texture2D(layerTex,uv);
-  gl_FragColor = vec4(c.rgb*(1.+light),c.a);
+  gl_FragColor = vec4(c.rgb*(1.+light)+air,c.a);
 }`;
 
 class PaperStage {

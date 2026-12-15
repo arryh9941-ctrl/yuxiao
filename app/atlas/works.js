@@ -386,6 +386,75 @@ const importedWorks = [
       ]
     },
     "altitude": 0.023529411764705882
+  },
+  {
+    "id": 13,
+    "name": [
+      "阿尔托莉雅·潘德拉贡",
+      "Altria Pendragon"
+    ],
+    "text": [
+      "在不列颠的传说里，亚瑟王曾召集各地的王侯，在卡尔利昂共度圣灵降临节。",
+      "In Arthurian legend, kings and princes gathered at Caerleon for the feast of Pentecost."
+    ],
+    "lat": 51.6081,
+    "lon": -2.957,
+    "origin": {
+      "kind": "region",
+      "place": [
+        "英国威尔士 · 卡尔利昂",
+        "Caerleon, Wales, UK"
+      ]
+    },
+    "credit": false,
+    "frames": [
+      "0013-01",
+      "0013-02"
+    ],
+    "landing": {
+      "region": [
+        "英国 · 威尔士",
+        "Wales, UK"
+      ],
+      "place": [
+        "卡尔利昂",
+        "Caerleon"
+      ]
+    },
+    "sizes": [
+      [
+        4700,
+        2000
+      ],
+      [
+        4700,
+        2000
+      ]
+    ],
+    "hd": [
+      [
+        9400,
+        4000
+      ],
+      [
+        9400,
+        4000
+      ]
+    ],
+    "score": [
+      "风替我加冕",
+      "Crowned by the Wind"
+    ],
+    "culture": "arthur",
+    "weather": {
+      "kind": "dust",
+      "rgb": [
+        240,
+        222,
+        185
+      ]
+    },
+    "altitude": 0.00392156862745098
   }
 ];
 atlasWorks.push(...importedWorks);

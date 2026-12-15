@@ -1,6 +1,7 @@
 <!doctype html>
-<html lang="zh-CN" data-mobile="true">
+<html lang="zh-CN" data-mobile="true" data-audio="mobile">
 <head>
+  <script defer src="atlas/immersion.js"></script>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
   <meta name="theme-color" content="#0a1216">
@@ -13,6 +14,8 @@
   <script defer src="atlas/paper.js"></script>
   <script defer src="atlas/motion.js"></script>
   <script defer src="atlas/works.js"></script>
+  <script defer src="atlas/trail.js"></script>
+  <link rel="stylesheet" href="atlas/exhibition.css">
   <script defer src="atlas/sound.js"></script>
   <script defer src="gallery.js"></script>
   <meta name="format-detection" content="telephone=no">
@@ -43,8 +46,7 @@
   </svg>
   <header>
     <a class="to-globe" href="index.html#earth" data-label="返回地球|Return to Earth">
-      <span class="brand"><img src="images/atlas-mark.png" alt="余萧 YUXIAO"></span>
-      <span class="earth-label"><svg aria-hidden="true"><use href="#globe"/></svg><span data-zh="地球" data-en="Earth"></span></span>
+      <svg aria-hidden="true"><use href="#globe"/></svg>
     </a>
     <nav data-label="主导航|Main navigation">
       <a href="#works" aria-current="page" data-zh="精选作品" data-en="Works"></a>
@@ -67,14 +69,13 @@
         </div>
         <div class="stage-actions">
           <button class="action" id="view"><span id="view-label"></span><svg aria-hidden="true"><use href="#open"/></svg></button>
-          <a id="locate"><svg aria-hidden="true"><use href="#globe"/></svg><span data-zh="在地球上查看" data-en="View on Earth"></span></a>
         </div>
       </div>
       <div class="selector">
         <div class="controls">
-          <button class="icon prev" id="prev" data-label="上一系列|Previous series"><svg><use href="#next"/></svg></button>
-          <button class="icon" id="nextSeries" data-label="下一系列|Next series"><svg><use href="#next"/></svg></button>
-          <div class="count"><span id="index"></span><span class="meter"><i></i></span><span id="total"></span></div>
+          <button type="button" class="icon" id="prev" data-label="上一系列|Previous series"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M14.5 4.5 7 12l7.5 7.5"/></svg></button>
+          <div class="count"><span id="index"></span><span class="meter" aria-hidden="true"><i></i></span><span id="total"></span></div>
+          <button type="button" class="icon" id="nextSeries" data-label="下一系列|Next series"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M9.5 4.5 17 12l-7.5 7.5"/></svg></button>
         </div>
         <div id="thumbs" role="group" data-label="选择作品|Choose a work"></div>
       </div>
@@ -89,7 +90,12 @@
             <button class="icon" id="list-mode" data-label="列表视图|List view" aria-pressed="false"><svg><use href="#rows"/></svg></button>
           </div>
         </div>
-        <div id="filters" role="group" data-label="按角色筛选|Filter by character"></div>
+        <div class="filter-track">
+          <div id="filters" role="group" data-label="按角色筛选|Filter by character"></div>
+          <button class="icon" id="filter-toggle" aria-controls="filters" aria-expanded="false" data-label="展开角色列表|Show all characters">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 9 7 7 7-7"/></svg>
+          </button>
+        </div>
       </div>
       <div class="collection">
         <div id="grid"></div>
@@ -127,14 +133,20 @@
   <dialog id="viewer" aria-labelledby="frameTitle">
     <div class="view-top">
       <h2 id="frameTitle"></h2>
-      <button class="wave-button" id="archive-sound"><span id="score-title"></span></button>
+      <button class="wave-button" id="archive-sound"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 10v4M7.5 6v12M12 2v20M16.5 8v8M21 10v4"/><path class="quiet-mark" d="M2 22 22 2"/></svg><span id="score-title"></span></button>
       <button id="archive-zoom">＋</button>
       <button class="icon" id="dismiss" data-label="关闭|Close" autofocus><svg><use href="#close"/></svg></button>
     </div>
-    <div id="photo"></div>
+    <div id="photo" aria-busy="false"></div>
+    <div id="viewer-info">
+      <p id="frameAlternate"></p>
+      <a id="frame-place"><svg aria-hidden="true"><use href="#globe"/></svg><span></span><svg aria-hidden="true"><use href="#open"/></svg></a>
+    </div>
+    <span id="image-status" role="status"></span>
+    <div id="filmstrip" role="group" data-label="跳至画面|Jump to image"></div>
     <div class="view-bottom">
       <button id="prevFrame" class="icon prev" data-label="上一张|Previous frame"><svg><use href="#next"/></svg></button>
-      <span id="position" aria-live="polite"></span>
+      <span id="position" aria-live="polite" aria-atomic="true"></span>
       <button id="nextFrame" class="icon" data-label="下一张|Next frame"><svg><use href="#next"/></svg></button>
     </div>
   </dialog>

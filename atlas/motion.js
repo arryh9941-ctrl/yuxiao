@@ -2,10 +2,15 @@
 
 // A single decoder and animation clock per open viewer. Script packs work on file://.
 const AtlasMotion = (() => {
+  // Only the private candidate build opts into the two exhibition studies.
+  const exhibition=document.documentElement.dataset.exhibition==='preview';
+  const studies = { '14055-01':9, '14055-02':10 };
   const preference = matchMedia('(prefers-reduced-motion: reduce)');
   const low = navigator.deviceMemory <= 4 || navigator.hardwareConcurrency <= 4 || navigator.connection?.saveData;
   const compact = () => low || Math.min(innerWidth,innerHeight) < 770 && matchMedia('(pointer: coarse)').matches;
-  const packURL = key => 'atlas/motion-'+key+(compact()?'-small':'')+'.js';
+  // Older series can keep their existing motion packs when stills are appended.
+  const packURL = (key,motion) => motion===true || Array.isArray(motion) && motion.includes(key)
+    ? 'atlas/motion-'+key+(compact()?'-small':'')+'.js' : null;
   function load(src) {
     return new Promise((resolve,reject) => {
       const el = document.createElement('script');
@@ -33,6 +38,62 @@ const AtlasMotion = (() => {
     ctx.putImageData(pixels,0,0);
     return c;
   }
+  // Each phase has its own particle paths. Both pass through the original
+  // subject mask in atmosphere(), on WebGL and on the 2D fallback.
+  function poolSurface(ctx,w,h,t,light) {
+    ctx.strokeStyle='#d4fff8';
+    ctx.lineWidth=Math.max(.7,w/1900);
+    for (let i=0;i<9;i++) {
+      const u=fract(i*.618+t*(.26+.037*(i%3)));
+      const x=w*(.297+.337*fract(.37+i*.739));
+      const y=h*(.856+.131*fract(.26+i*.33));
+      ctx.globalAlpha=.44*Math.sin(Math.PI*u)*(1-u);
+      ctx.beginPath();
+      ctx.ellipse(x,y,w*(.002+.061*u),h*(.001+.018*u),0,0,Math.PI*2);
+      ctx.stroke();
+    }
+    const beads=[[.161,.181,.035],[.317,.427,.05],[.688,.212,.034],[.611,.414,.031],
+      [.212,.727,.151],[.74,.865,.179],[.666,.628,.043],[.074,.548,.032]];
+    for (const [i,[x,y,size]] of beads.entries()) {
+      const phase=.97*t+3.91*i, angle=4.23+.77*Math.sin(phase);
+      const r=size*h, shine=.5+.5*Math.cos(phase);
+      const cx=x*w, cy=y*h+.045*r*Math.sin(.89*phase);
+      light(cx+r*.91*Math.cos(angle),cy+r*.91*Math.sin(angle),r*.48,.19+.36*shine);
+      ctx.globalAlpha=.2+.37*shine;
+      ctx.beginPath();
+      ctx.arc(cx,cy,r*.91,angle-.21,angle+.16);
+      ctx.stroke();
+    }
+    for (let i=0;i<28;i++) {
+      const u=fract(.051*t+i*.417);
+      light(w*fract(i*.618+.013*Math.sin(t+i)),h*(.923-u*.81),w*(.0018+.0014*(i%3)),.48*Math.sin(Math.PI*u));
+    }
+  }
+  function templeRain(ctx,w,h,t,light) {
+    const count=w<1400?110:205;
+    ctx.strokeStyle='#badaff';
+    for (let i=0;i<count;i++) {
+      const z=fract(.754877*i), speed=.51+1.36*z*z;
+      const life=fract(t*speed+.683*i);
+      const dx=.064+.021*Math.sin(t*.79+i*.074);
+      const x=w*fract(.019+.618034*i-dx*life), y=h*life;
+      const len=h*(.012+.064*z*z);
+      ctx.lineWidth=Math.max(.5,w*(.00021+.00059*z*z));
+      ctx.globalAlpha=(.075+.29*z*z)*Math.sin(Math.PI*life);
+      ctx.beginPath();
+      ctx.moveTo(x,y); ctx.lineTo(x+dx*len*2.35,y-len);
+      ctx.stroke();
+    }
+    for (let i=0;i<22;i++) {
+      const u=fract(1.1*t+.73*i);
+      const x=w*(.21+.588*fract(i*.628)), y=h*(.735+.244*fract(i*.382));
+      light(x+w*.005*u,y-h*.046*u*(1-u),w*.0021,.42*Math.sin(Math.PI*u));
+    }
+    const pulse=.5+.28*Math.sin(t*1.37)+.18*Math.sin(t*2.68+.94);
+    light(.371*w,.639*h,.061*w,.28*pulse);
+    light(.615*w,.56*h,.093*w,.32*pulse);
+    light((.74+.034*Math.sin(.36*t))*w,.52*h,.29*w,.047+.022*pulse);
+  }
   function atmosphere(ctx,scene,t,dx,dy) {
     const {width:w,height:h} = ctx.canvas;
     const {weather:k,lights=[]} = scene;
@@ -47,34 +108,39 @@ const AtlasMotion = (() => {
       ctx.fillStyle = g;
       ctx.fillRect(x-r,y-r,2*r,2*r);
     };
-    lights.forEach(([x,y,r],i) => {
-      const pulse = .55+.25*Math.sin(2*t+i)+.2*Math.sin(t*3.47+i*2);
-      light((x+dx*.002)*w,(y+dy*.002)*h,w*r,(k==='wisp'?.23:.117)*pulse);
-      if (k==='wisp'||k==='ember') {
-        for (let j=0;j<5;j++) {
-          const u = fract(t*.61+j*.2+i*.27);
-          light(w*(x+.004*Math.sin(t*4+j)),h*(y-.051*u),(.016-.011*u)*w,.14*Math.sin(Math.PI*u));
+    if (scene.study===9) poolSurface(ctx,w,h,t,light);
+    else if (scene.study===10) templeRain(ctx,w,h,t,light);
+    else ambientParticles();
+    function ambientParticles() {
+      lights.forEach(([x,y,r],i) => {
+        const pulse = .55+.25*Math.sin(2*t+i)+.2*Math.sin(t*3.47+i*2);
+        light((x+dx*.002)*w,(y+dy*.002)*h,w*r,(k==='wisp'?.23:.117)*pulse);
+        if (k==='wisp'||k==='ember') {
+          for (let j=0;j<5;j++) {
+            const u = fract(t*.61+j*.2+i*.27);
+            light(w*(x+.004*Math.sin(t*4+j)),h*(y-.051*u),(.016-.011*u)*w,.14*Math.sin(Math.PI*u));
+          }
         }
-      }
-    });
-    if (k==='wisp') for (let j=0;j<4;j++) light(w*fract(t*.013+j*.29)-w*.1,h*(.9+.09*Math.sin(j+t*.39)),w*.17,.045);
-    if (k==='rain') light(w*.51,h*.47,w*.42,.09*Math.pow(Math.max(0,Math.sin(t*.71)),90));
-    const rain = k==='rain', snow = k==='snow', rise = k==='ember'||k==='wisp';
-    ctx.fillStyle = ctx.strokeStyle = color;
-    ctx.lineWidth = Math.max(1,w/2400);
-    for (let i=0;i<(rain ? 165 : snow ? 69 : 34);i++) {
-      const d = .24+.76*fract(i*.754877);
-      const q = fract(i*.381967+t*d*(rain?1.42:snow?.108:rise?.13:.038));
-      const x = w*fract(.13+i*.618033+dx*d*.012+(rain?-.122*q:Math.sin(t*.67+i)*.019+t*.019*d));
-      const y = h*((rise ? 1-q:q)+dy*d*.009);
-      ctx.globalAlpha = Math.sin(Math.PI*q)*d*(rain?.35:.48);
-      ctx.beginPath();
-      if (rain) {
-        ctx.moveTo(x,y); ctx.lineTo(x+.003*w*d,y-.03*h*d); ctx.stroke();
-      } else if (k==='pool' && i<8) {
-        ctx.ellipse(x,h*(.87+.105*d),w*.045*q,h*.014*q,0,0,2*Math.PI); ctx.stroke();
-      } else {
-        ctx.arc(x,y,Math.max(.7,d*w*(snow?.0016:.001)),0,2*Math.PI); ctx.fill();
+      });
+      if (k==='wisp') for (let j=0;j<4;j++) light(w*fract(t*.013+j*.29)-w*.1,h*(.9+.09*Math.sin(j+t*.39)),w*.17,.045);
+      if (k==='rain') light(w*.51,h*.47,w*.42,.09*Math.pow(Math.max(0,Math.sin(t*.71)),90));
+      const rain = k==='rain', snow = k==='snow', rise = k==='ember'||k==='wisp';
+      ctx.fillStyle = ctx.strokeStyle = color;
+      ctx.lineWidth = Math.max(1,w/2400);
+      for (let i=0;i<(rain ? 165 : snow ? 69 : 34);i++) {
+        const d = .24+.76*fract(i*.754877);
+        const q = fract(i*.381967+t*d*(rain?1.42:snow?.108:rise?.13:.038));
+        const x = w*fract(.13+i*.618033+dx*d*.012+(rain?-.122*q:Math.sin(t*.67+i)*.019+t*.019*d));
+        const y = h*((rise ? 1-q:q)+dy*d*.009);
+        ctx.globalAlpha = Math.sin(Math.PI*q)*d*(rain?.35:.48);
+        ctx.beginPath();
+        if (rain) {
+          ctx.moveTo(x,y); ctx.lineTo(x+.003*w*d,y-.03*h*d); ctx.stroke();
+        } else if (k==='pool' && i<8) {
+          ctx.ellipse(x,h*(.87+.105*d),w*.045*q,h*.014*q,0,0,2*Math.PI); ctx.stroke();
+        } else {
+          ctx.arc(x,y,Math.max(.7,d*w*(snow?.0016:.001)),0,2*Math.PI); ctx.fill();
+        }
       }
     }
     if (scene.shield) {
@@ -118,7 +184,7 @@ const AtlasMotion = (() => {
     function tick(now) {
       if (!scene || hidden() || paused) return;
       raf=requestAnimationFrame(tick);
-      if (last && now-last < (low?48:30)) return;
+      if (last && now-last < (scene.study && !compact() ? 15 : 30)) return;
       const step=last ? Math.min(.08,(now-last)/1000) : 0;
       last=now; t+=step;
       const ease=1-Math.exp(-5*step);
@@ -145,7 +211,10 @@ const AtlasMotion = (() => {
           delete pack.field;
           pack.shield=shield(map);
           stage.field=map;
-          stage.sceneKind=['dust','pool','rain','wisp','ember','snow','gold','dawn','shade'].indexOf(pack.weather);
+          const frame=/motion-(\d+-\d+)(?:-small)?\.js$/.exec(url)?.[1];
+          pack.study=exhibition && studies[frame];
+          picture.dataset.study=pack.study ? frame : '';
+          stage.sceneKind=pack.study || ['dust','pool','rain','wisp','ember','snow','gold','dawn','shade'].indexOf(pack.weather);
         }
         const base=pack.layers[0].img;
         if (stage.gl && base.width>stage.gl.getParameter(stage.gl.MAX_TEXTURE_SIZE)) throw Error('Texture limit');
@@ -240,5 +309,5 @@ const AtlasMotion = (() => {
     window.addEventListener('resize',()=>update(1));
     return {zoomed:()=>scale>1,reset(image,english){points.clear();photo=image;en=english;x=y=0;update(1);}};
   }
-  return {create,packURL,compact,lens};
+  return {create,packURL,compact,lens,exhibition};
 })();
