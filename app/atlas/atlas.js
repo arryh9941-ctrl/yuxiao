@@ -41,7 +41,8 @@
   let lastPinAlpha = -1;
   const saved = key => { try { return sessionStorage.getItem(key); } catch { return null; } };
   function save(key,value) { try { sessionStorage.setItem(key,value); } catch {} }
-  let language = Number(new URLSearchParams(location.search).get('lang') === 'en' || saved('yx-lang') === 'en');
+  const urlLanguage = new URLSearchParams(location.search).get('lang');
+  let language = Number((/^(zh|en)$/.test(urlLanguage) ? urlLanguage : saved('yx-lang')) === 'en');
   let still = saved('yx-still')!==null ? saved('yx-still')==='1' : matchMedia('(prefers-reduced-motion: reduce)').matches;
   atlasSound.motion(still);
   let mode = 'intro', selected = -1, pageIndex = 0, hovering = -1;
@@ -330,9 +331,11 @@
 
   function setMode(next) {
     mode = body.dataset.mode = next;
+    if (next === "intro") syncEntrance();
     clearLanding();
     inspected = null;
     $('intro').inert = next !== 'intro';
+    $('entrance').hidden = next !== 'intro';
     $('mast').inert = next === 'detail';
     $('controls').inert = next !== 'orbit';
     pinLayer.inert = next === 'intro' || lastPinAlpha < pinHitThreshold;
@@ -399,7 +402,7 @@
     if (!visible && quick.contains(document.activeElement)) document.activeElement.blur();
     scheduleFold();
   }
-  const corners = [menuTrigger,$('sound'),$('orbit-screen')];
+  const corners = [menuTrigger,$('earth-index'),$('sound'),$('orbit-screen')];
   for (const control of [quick,...corners]) {
     control.addEventListener('pointerdown',()=>clearTimeout(quickTimer));
     for (const type of ['pointerup','pointercancel','focusout']) control.addEventListener(type,scheduleFold);
@@ -598,6 +601,7 @@
     selected = -1;
     setMode('orbit');
     shotStart = performance.now() + (fromIntro && !instant && !still ? 490 : -1200);
+    if (fromIntro && !instant) setQuick(true);
     if (fromIntro && !entered) showHint();
     entered = true;
     if (instant) {
@@ -768,6 +772,9 @@
     const pad=coarsePointer.matches?9:4;
     const shape=outline(points).map(p=>
       Math.round((p.x-left)*(1+2*pad/w))+'px '+Math.round((p.y-top)*(1+2*pad/h))+'px');
+    const placement=[Math.round(left-pad),Math.round(top-pad),Math.round(w),Math.round(h),pad,...shape].join(';');
+    if (!landmark.hidden && landmark.placement===placement) return;
+    landmark.placement=placement;
     const style=landmark.style;
     style.width=Math.round(w+2*pad)+'px';
     style.height=Math.round(h+2*pad)+'px';
@@ -847,32 +854,8 @@
       }
     }
   }
-  // Only a deliberate mouse dwell is voiced. Highlight can still be used on focus or touch.
-  let cueTimer=0;
-  let previousFocus=-Infinity;
-  function cancelFocus() {
-    clearTimeout(cueTimer);
-    cueTimer=0;
-  }
-  function focusCue(i,e) {
-    if (e.pointerType!=='mouse' || e.buttons || i!==hovering || mode!=='orbit' || still) return;
-    const pan=clamp(e.clientX/innerWidth)*.82-.41;
-    cancelFocus();
-    cueTimer=setTimeout(()=>{
-      cueTimer=0;
-      const now=performance.now();
-      if (hovering!==i || touches.size || menu.open || mode!=='orbit' || still ||
-          document.hidden || pinLayer.inert || now-previousFocus<280 || now-lastMove<196) return;
-      previousFocus=now;
-      atlasSound.cue('hover','point',.98,0,false,pan);
-    },88);
-  }
-  document.addEventListener('pointerdown',cancelFocus,true);
-  document.addEventListener('visibilitychange',cancelFocus);
-  window.addEventListener('blur',cancelFocus);
-
   function clearHighlight() {
-    cancelFocus();
+
     hovering = -1;
     for (const pin of pins) pin.classList.remove('lit');
   }
@@ -983,7 +966,7 @@
   function hoverPin(e) {
     if (e.pointerType !== 'mouse' || touches.size || mode !== 'orbit') return;
     const i = nearestPin(e);
-    if (i >= 0 && i !== hovering) { highlight(i); focusCue(i,e); }
+    if (i >= 0 && i !== hovering) { highlight(i); }
   }
   function choosePin(i) {
     if (!pinCenters[i] || pinLayer.inert) return;
@@ -1020,7 +1003,7 @@
     const thumbnail=item.querySelector('img');
     thumbnail.dataset.source='images/thumb-'+work.frames[0]+'.webp';
     thumbnail.onerror=()=>{ thumbnail.hidden=true; };
-    item.onpointerenter = e => { if(e.pointerType==='mouse'){ highlight(i); focusCue(i,e); } };
+    item.onpointerenter = e => { if(e.pointerType==='mouse'){ highlight(i); } };
     item.onpointerleave = clearHighlight;
     item.onfocus = () => { if(item.matches(':focus-visible')) highlight(i); };
     item.onblur = clearHighlight;
@@ -1055,13 +1038,17 @@
     if (book.open) renderBook();
   }
   function markVisited() {
-    if (document.hidden || mode !== 'detail' || (!viewer.open && !inPanel())) return;
+    if (document.hidden || (!viewer.open && (mode !== 'detail' || !inPanel()))) return;
     const image = viewer.open ? $('original') : $('plate-photo');
-    const work = works[selected];
-    const key = work.frames[pageIndex];
-    const expected = viewer.open ? original(work,pageIndex) : photo(key);
-    if (image.complete && image.naturalWidth && image.getAttribute('src')===expected &&
-        image.style.visibility!=='hidden') trail.view(work.id);
+    const active = viewer.open ? allFrames[film.index] : { i:selected, n:pageIndex };
+    const work = works[active.i];
+    const key = work.frames[active.n];
+    const expected = viewer.open ? original(work,active.n) : photo(key);
+    if (image.complete && image.naturalWidth && image.dataset.frameSource===expected &&
+        image.style.visibility!=='hidden') {
+      if (viewer.open) rememberFrame(key);
+      trail.view(work.id);
+    }
   }
   // Only explicit navigation can initiate a landing. Viewer paging calls
   // visit with the viewer open, even when the camera finishes after close.
@@ -1146,6 +1133,11 @@
       });
     }
     if (historyTab) {
+      const seenOnly=[...viewed].filter(id=>!ids.includes(id));
+      if (seenOnly.length) {
+        appendRoute(seenOnly,translated('已欣赏的作品','Art viewed without a visit'));
+        if (!ids.length) $('book-summary').textContent=translated('已欣赏 '+seenOnly.length+' 组作品，还未抵达地标。',seenOnly.length+' series viewed. No landmarks visited yet.');
+      }
       const trips=trail.past;
       if (trail.current.length) appendRoute(trail.current,translated('本次旅程','This trip'),trips.length);
       for (let i=trips.length-1;i>=0;i--) appendRoute(trips[i],translated('旅程 ','Trip ')+pad(i+1),i);
@@ -1158,7 +1150,10 @@
     // Follow the visible trip sections from oldest to newest, including
     // repeated stops in separate trips. History totals count distinct places.
     const rows=[...book.querySelectorAll('.book-entry')];
-    if (historyTab) rows.sort((a,b)=>Number(a.dataset.trip)-Number(b.dataset.trip));
+    if (historyTab) {
+      for (let i=rows.length-1;i>=0;i--) if (!ids.includes(Number(rows[i].dataset.world))) rows.splice(i,1);
+      rows.sort((a,b)=>Number(a.dataset.trip)-Number(b.dataset.trip));
+    }
     function next() {
       const index=tourStep+1;
       stopTour();
@@ -1212,7 +1207,7 @@
     e.preventDefault();
     if (!pendingAction) return;
     const clearing=pendingAction==='clear';
-    if (clearing) trail.clear(); else trail.restart();
+    if (clearing) { clearResume(); trail.clear(); } else trail.restart();
     book.close();
     notice(clearing ? translated('已清除本机记录','Local history cleared') : translated('新旅程已开始','A new journey begins'));
   };
@@ -1244,6 +1239,7 @@
       pinLayer.inert = mode === 'intro' || alpha < pinHitThreshold;
       if (pinLayer.inert && hovering >= 0) clearHighlight();
     }
+    if (!hadStars && !alpha && mode==='detail' && landing.classList.contains('arrived')) return;
     let any = false;
     for (const [i,pin] of pins.entries()) {
       const work = works[i];
@@ -1268,7 +1264,7 @@
   // Only the current frame owns its feedback. A retry never changes the work.
   function loadPicture(image,src,alt,retry = false) {
     image.alt = alt;
-    if (!retry && image.getAttribute('src') === src && (!image.complete || image.naturalWidth)) return;
+    if (!retry && image.dataset.frameSource === src && (!image.complete || image.naturalWidth)) return;
     const full = image.id === 'original';
     const state = $(full ? 'frame-state' : 'plate-state');
     clearTimeout(image.waiting);
@@ -1299,6 +1295,10 @@
       again.textContent = translated('重试','Retry');
       again.onclick = () => {
         loadPicture(image,src,alt,true);
+        if (full) {
+          const {i,key}=allFrames[film.index];
+          motion?.open(AtlasMotion.packURL(key,works[i].motion),!!language,still);
+        }
         $(full ? 'viewer-close' : 'enlarge').focus({preventScroll:true});
       };
       next.textContent = translated('下一幅','Next image');
@@ -1310,9 +1310,14 @@
         } else visit(indexOf(selected+1));
       };
       state.replaceChildren(message,again,next);
-      if (full) wakeViewer();
+      if (full) {
+        motion?.close();
+        wakeViewer();
+      }
     };
-    image.src = src;
+    // Some WebKit versions retain a failed response for the same URL.
+    image.dataset.frameSource = src;
+    image.src = retry ? src+'?retry='+Date.now() : src;
   }
   function refreshArticle(animate = false) {
     if (selected < 0) return;
@@ -1384,10 +1389,10 @@
     if (!viewer.open || $('frame-state').classList.contains('failed') ||
         !$('original').complete || !$('original').naturalWidth) return;
     sleepTimer = setTimeout(() => {
-      if (viewer.open && !film.pointers.size && !viewer.querySelector('button:focus-visible')) {
+      if (viewer.open && !film.pointers.size && scrubbing===null && !viewer.querySelector('button:focus-visible')) {
         viewer.classList.add('resting');
       }
-    },2100);
+    },3650);
   }
   viewer.addEventListener('pointermove',e => { if (e.pointerType === 'mouse') wakeViewer(); });
   viewer.addEventListener('focusin',e => { if (e.target.closest('button')) wakeViewer(); });
@@ -1404,6 +1409,7 @@
     image.style.transform = 'translate3d('+film.x+'px,'+film.y+'px,0) scale('+film.scale+')';
     motion?.zoom(film.scale>1);
     $('lightbox').classList.toggle('fit-out',film.scale > 1);
+    updateLocator(width*fit,height*fit);
     $('fit').querySelector('use').setAttribute('href',film.scale > 1 ? '#minus' : '#plus');
   }
   function resetZoom() {
@@ -1431,7 +1437,12 @@
     if (step) atlasSound.cue(step>0 ? 'next' : 'prev','frame',1.27);
     film.index = indexOf(film.index+step,allFrames.length);
     const { key,i,n } = allFrames[film.index];
-    if (selected !== i || pageIndex !== n) {
+    if (fromReel) {
+      if (reelWork !== i) {
+        reelWork = i;
+        atlasSound.ambience(works[i].weather.kind,works[i].id);
+      }
+    } else if (selected !== i || pageIndex !== n) {
       if (selected !== i) {
         visit(i,false);
         remember('#work/'+pad(works[i].id),true);
@@ -1446,7 +1457,7 @@
     motion?.open(AtlasMotion.packURL(key,works[i].motion),!!language,still);
     lastTouch = null;
     wakeViewer();
-    $('frame-number').textContent = translated('画面　','Image　')+pad(n+1)+' / '+pad(works[i].frames.length);
+    updateFilm(key,i,n);
     const next=allFrames[indexOf(film.index+1,allFrames.length)].i;
     $('next-caption').textContent=next!==i ? translated('下一组 · ','Next · ')+works[next].name[language]+' →' : '';
     const nextLabel=$('next-caption').textContent || translated('下一幅','Next image');
@@ -1514,6 +1525,7 @@
   $('viewer-close').onclick = () => viewer.close();
   viewer.onclose = () => {
     motion?.close();
+    closeFilm();
     $('viewer-guide').hidden=true;
     atlasSound.hush(false);
     if (!path || path.kind !== 'visit' || climate?.quiet) atlasSound.cue('narrow','panel');
@@ -1549,6 +1561,7 @@
     if (e.button !== 0) return;
     lightbox.setPointerCapture(e.pointerId);
     film.pointers.set(e.pointerId,{ x:e.clientX, y:e.clientY });
+    if (film.pointers.size > 1) lastTouch = null;
     film.drag = film.pointers.size === 1 ? { x:e.clientX, y:e.clientY } : null;
   };
   lightbox.onpointermove = e => {
@@ -1558,6 +1571,7 @@
       const before = fingers(film.pointers);
       point.x = e.clientX; point.y = e.clientY;
       const after = fingers(film.pointers);
+      film.x += after.x-before.x; film.y += after.y-before.y;
       imageZoom(film.scale*after.dist/before.dist,after.x,after.y);
     } else {
       film.x += e.clientX-point.x; film.y += e.clientY-point.y;
@@ -1840,6 +1854,7 @@
       entries[i].querySelector('span').textContent = work.name[language];
       entries[i].querySelector('small').textContent = work.landing.region[language]+' · '+work.landing.place[language];
     });
+    syncEntrance();
     settings();
     syncJourney();
     atlasSound.labels();
@@ -1935,8 +1950,9 @@
     if (catalogOpen && !e.target.closest('.dock') && !stage.contains(e.target)) catalog(false);
   });
   document.addEventListener('keydown',e => {
-    if (!world || e.altKey || e.metaKey || e.ctrlKey || menu.open || farewell.open || siteOptions.open) return;
+    if (e.defaultPrevented || !world || e.altKey || e.metaKey || e.ctrlKey || menu.open || farewell.open || siteOptions.open) return;
     if (viewer.open) {
+      if (e.target.closest('#navigator')) return;
       if (e.key === 'ArrowRight' || e.key === 'ArrowLeft') drawFrame(e.key === 'ArrowRight' ? 1 : -1);
       if (e.key === '+' || e.key === '=') imageZoom(film.scale*1.28);
       if (e.key === '-') imageZoom(film.scale/1.28);
@@ -2111,6 +2127,194 @@
     if (inRealm() && landing.classList.contains('arrived')) pinLayer.inert = true;
   }
 
+// An image-first route shares the lightbox and score but never pretends
+  // the visitor flew to a location. Closing it restores the title in place.
+  const resumeKey = 'yx-frame-250';
+  let fromReel = false, reelWork = -1, resume = '', built = false;
+  const locator = $('navigator');
+  const thumb = key => 'images/thumb-'+key+'.webp';
+  function readResume() {
+    try { resume = localStorage.getItem(resumeKey) || ''; } catch {}
+    return allFrames.findIndex(item=>item.key===resume);
+  }
+  function clearResume() {
+    resume = '';
+    try { localStorage.removeItem(resumeKey); } catch {}
+    syncEntrance();
+  }
+  function rememberFrame(key) {
+    if (resume === key) return;
+    resume = key;
+    try { localStorage.setItem(resumeKey,key); } catch {}
+  }
+  function centerButton(row,index) {
+    const item = row.children[index];
+    if (!item) return;
+    row.scrollLeft = item.offsetLeft + (item.offsetWidth-row.clientWidth)/2;
+  }
+  function syncEntrance() {
+    const index = readResume(), last = allFrames[index];
+    const total = allFrames.length;
+    const label = last ? works[last.i].name[language] : '';
+    $('begin-film').querySelector('span').textContent = last ?
+      translated('继续看 · '+label,'Resume · '+label) : translated('欣赏作品','View art');
+    $('archive-link').querySelector('span').textContent = translated('影像档案 · '+total+' 幅','Archive · '+total);
+    if (!built) return;
+    for (const row of [$('home-frames'),$('film-frames')]) {
+      allFrames.forEach(({i,n},pos)=>{
+        const btn = row.children[pos];
+        btn.setAttribute('aria-label',pad(pos+1)+' · '+describeFrame(works[i],n,language));
+        btn.title = works[i].name[language];
+        if (row.id==='home-frames') btn.toggleAttribute('data-last',pos===index);
+      });
+    }
+    if (mode==='intro' && index>=0) requestAnimationFrame(()=>centerButton($('home-frames'),index));
+  }
+  function populateEntrance() {
+    const homeStrip = $('home-frames'), filmStrip = $('film-frames');
+    for (const row of [homeStrip,filmStrip]) {
+      allFrames.forEach(({key},pos)=>{
+        const button = document.createElement('button');
+        const image = new Image();
+        image.alt = '';
+        image.draggable = false;
+        image.loading = 'lazy';
+        image.decoding = 'async';
+        image.fetchPriority = 'low';
+        image.src = thumb(key);
+        image.onerror = ()=>{image.remove();button.textContent=pad(pos+1);};
+        button.append(image);
+        button.onclick = ()=>{
+          if (row===homeStrip) openReel(pos);
+          else if (pos!==film.index) drawFrame(pos-film.index);
+        };
+        row.append(button);
+      });
+      row.addEventListener('keydown',e=>{
+        if (!['ArrowLeft','ArrowRight','Home','End'].includes(e.key)) return;
+        e.preventDefault();
+        const pos = Array.from(row.children).indexOf(e.target);
+        const next = e.key==='Home' ? 0 : e.key==='End' ? allFrames.length-1 :
+          indexOf(pos+(e.key==='ArrowLeft'?-1:1),allFrames.length);
+        row.children[next].focus({preventScroll:true});
+        centerButton(row,next);
+        if (row===filmStrip && next!==film.index) drawFrame(next-film.index);
+      });
+      row.addEventListener('wheel',e=>{
+        if (Math.abs(e.deltaX)>=Math.abs(e.deltaY) || e.ctrlKey || e.metaKey) return;
+        e.preventDefault();
+        row.scrollLeft+=e.deltaY;
+      },{passive:false});
+    }
+    built = true;
+    syncEntrance();
+  }
+  $('begin-trip').onclick=()=>$('enter').click();
+  $('begin-film').onclick=()=>openReel(max(0,readResume()));
+  $('earth-index').onclick=()=>catalog(true);
+  $('put-away').onclick=()=>info(false);
+  $('site-art').onclick=()=>info(true,landing);
+  let goToSite = false;
+  $('film-place').onclick=()=>{ goToSite=true; viewer.close(); };
+  window.addEventListener('pageshow',()=>{if(built) syncEntrance();});
+  window.addEventListener('storage',e=>{if(e.key===resumeKey || e.key===null) syncEntrance();});
+  function openReel(pos) {
+    if (!world || mode!=='intro' || viewer.open || !allFrames[pos]) return;
+    fromReel=true;
+    reelWork=-1;
+    film.index=pos;
+    atlasSound.enter();
+    viewer.showModal();
+    drawFrame(0);
+    atlasSound.hush(true);
+    wakeViewer();
+  }
+  function updateFilm(key,i,n) {
+    const work=works[i], row=$('film-frames');
+    const location=work.landing;
+    const caption=location.region[language]+' · '+location.place[language];
+    $('film-caption').textContent=caption;
+    $('film-place').setAttribute('aria-label',translated('前往地标 · ','Visit landmark · ')+caption);
+    const [title,alt]=viewer.querySelector('.film-title').children;
+    title.textContent=work.name[language];
+    alt.textContent=work.name[1-language];
+    alt.lang=translated('en','zh-CN');
+    $('frame-number').textContent=pad(film.index+1)+' / '+pad(allFrames.length);
+    $('frame-number').setAttribute('aria-label',translated('全展第 '+(film.index+1)+' 幅，共 '+allFrames.length+' 幅','Image '+(film.index+1)+' of '+allFrames.length));
+    $('viewer').style.setProperty('--frame-tint',work.weather.rgb.join(' '));
+    for (let j=0;j<row.children.length;j++) {
+      const button=row.children[j];
+      button.setAttribute('aria-current',String(j===film.index));
+      button.tabIndex=j===film.index ? 0 : -1;
+    }
+    const mini=locator.querySelector('img');
+    mini.src=thumb(key);
+    requestAnimationFrame(()=>centerButton(row,film.index));
+  }
+  function closeFilm() {
+    const site=goToSite;
+    goToSite=false;
+    if (site) {
+      if (fromReel) {
+        fromReel=false;
+        reelWork=-1;
+        visit(allFrames[film.index].i);
+      } else if (inPanel()) info(false);
+      return;
+    }
+    if (!fromReel) return;
+    fromReel=false;
+    reelWork=-1;
+    if (mode==='intro') {
+      atlasSound.ambience('');
+      syncEntrance();
+    }
+  }
+
+  // Keep the overview in the same coordinate system as the contain-fitted
+  // original. Only show it when the image can actually pan along one axis.
+  let boxWidth=0, boxHeight=0, scrubbing=null;
+  function updateLocator(w,h) {
+    boxWidth=w*film.scale; boxHeight=h*film.scale;
+    const visibleX=min(1,env.width/boxWidth), visibleY=min(1,env.height/boxHeight);
+    locator.hidden=film.scale<=1 || (visibleX===1 && visibleY===1) || !$('original').naturalWidth;
+    if (locator.hidden) return;
+    const view=locator.querySelector('i');
+    view.style.width=100*visibleX+'%';
+    view.style.height=100*visibleY+'%';
+    view.style.left=100*((1-visibleX)/2-film.x/boxWidth)+'%';
+    view.style.top=100*((1-visibleY)/2-film.y/boxHeight)+'%';
+  }
+  function panFromOverview(e) {
+    if (scrubbing!==e.pointerId) return;
+    const r=locator.getBoundingClientRect();
+    film.transition?.cancel();
+    film.x=(.5-(e.clientX-r.left)/r.width)*boxWidth;
+    film.y=(.5-(e.clientY-r.top)/r.height)*boxHeight;
+    boundZoom();
+    wakeViewer();
+  }
+  const navigatorHandle=locator.querySelector('button');
+  navigatorHandle.onpointerdown=e=>{
+    if (e.button!==0) return;
+    scrubbing=e.pointerId;
+    navigatorHandle.setPointerCapture(e.pointerId);
+    panFromOverview(e);
+  };
+  navigatorHandle.onpointermove=panFromOverview;
+  navigatorHandle.onlostpointercapture=()=>{scrubbing=null;if(viewer.open)wakeViewer();};
+  navigatorHandle.onkeydown=e=>{
+    const arrows={ArrowLeft:[1,0],ArrowRight:[-1,0],ArrowUp:[0,1],ArrowDown:[0,-1]};
+    if (!Object.prototype.hasOwnProperty.call(arrows,e.key)) return;
+    e.preventDefault();
+    const [x,y]=arrows[e.key];
+    film.x+=x*env.width*.25; film.y+=y*env.height*.25;
+    boundZoom();
+  };
+  window.addEventListener('resize',()=>{
+    if (viewer.open) requestAnimationFrame(()=>centerButton($('film-frames'),film.index));
+  });
+
   async function start() {
     $('load-error').classList.remove('delayed');
     $('load-error').hidden = true;
@@ -2145,6 +2349,7 @@
     $('load-error').hidden = true;
     $('loaded').style.strokeDashoffset = '0';
     $('load-label').textContent = translated('地球已就绪','Earth is ready');
+    populateEntrance();
     if (location.hash) route();
     else if (!still) {
       Object.assign(pose, { ...intro, zoom:.91, lon:89, air:1.32 });

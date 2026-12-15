@@ -398,12 +398,99 @@ function globeRotation(ctx,noise,output) {
 // One audio context for the globe, visitor cues and local stereo scores.
 // No score is requested until the visitor opts into sound and visits its work.
 const atlasSound = (() => {
+// A browser can decode MP3 even when there is no Web Audio graph.
+  // Use one element for the entire fallback, including the portfolio.
+  if (!(window.AudioContext || window.webkitAudioContext) && new Audio().canPlayType('audio/mpeg')) {
+    const byId = id=>document.getElementById(id);
+    const controls = Array.from(document.querySelectorAll('.wave-button'));
+    const player = new Audio();
+    player.loop = true;
+    player.preload = 'none';
+    const sky = byId('sky-level');
+    const settings = byId('audio-options');
+    const info = document.createElement('p');
+    if (settings) {
+      for (const el of settings.querySelectorAll('.listening-row,.mix-detail')) el.hidden=true;
+      byId('cue-level').closest('label').hidden=true;
+      settings.append(info);
+    }
+    const isAtlas = !!byId('planet');
+    let muted=false, enabled=false, current=null, playing='', epoch=0, blocked=false;
+    try { muted=localStorage.getItem('yx-audio-muted')==='1'; } catch {}
+    const t=(zh,en)=>document.documentElement.lang==='en'?en:zh;
+    function labels() {
+      const name=current?.score[document.documentElement.lang==='en'?1:0];
+      const title=byId('score-title');
+      info.textContent=t('本浏览器使用立体声配乐，分轨混音和交互音效不可用。','Stereo music is available here. Stem mixing and interface sounds need Web Audio.');
+      if (title) {
+        title.hidden=!name;
+        title.parentElement.classList.toggle('has-score',!!name);
+        title.textContent=blocked?t('重试播放','Retry audio'):enabled?name || '':t('听配乐','Play music');
+      }
+      for (const button of controls) {
+        const on=button.id==='title-audio' ? !muted && !blocked : enabled && !blocked;
+        button.setAttribute('aria-pressed',String(on));
+        button.title=blocked?t('重试播放','Retry audio'):on?t('关闭配乐','Mute music'):t('播放配乐','Play music');
+        button.setAttribute('aria-label',button.title+(name?' · '+name:''));
+      }
+    }
+    function volume() {
+      player.volume=current ? .76 : Number(sky?.value || 0)/100;
+    }
+    if (sky) sky.oninput=()=>{sky.nextElementSibling.textContent=sky.value+'%';volume();};
+    function sync() {
+      const track=current?'score-'+current.id:isAtlas?'orbit':'';
+      if (!enabled || document.hidden || !track) {
+        epoch++;
+        player.pause();
+        labels();
+        return;
+      }
+      if (track!==playing || player.error) {
+        player.pause();
+        playing=track;
+        player.src='atlas/'+track+'.mp3';
+      }
+      volume();
+      blocked=false;
+      labels();
+      if (!player.paused) return;
+      const token=++epoch;
+      player.play()?.catch(()=>{
+        if (token!==epoch) return;
+        blocked=true;
+        labels();
+      });
+    }
+    const enable=value=>{enabled=!!value;sync();};
+    const enter=()=>{if (!muted) enable(true);};
+    const ambience=(_,id)=>{current=atlasWorks.find(w=>w.id===id)||null;sync();};
+    for (const button of controls) {
+      button.querySelectorAll('i').forEach((bar,i)=>bar.style.setProperty('--bar',i));
+      button.onclick=()=>{
+        muted=button.getAttribute('aria-pressed')==='true';
+        try {localStorage.setItem('yx-audio-muted',muted?'1':'0');} catch {}
+        enable(!muted);
+      };
+    }
+    document.addEventListener('visibilitychange',sync);
+    window.addEventListener('pagehide',()=>{epoch++;player.pause();});
+    window.addEventListener('pageshow',sync);
+    window.addEventListener('online',sync);
+    labels();
+    const none=()=>{};
+    return {enable,enter,labels,ambience,fly:(_,kind,_duration,id)=>ambience(kind,id),
+      beginTitle:labels,drawMeter:none,camera:none,cue:none,arrive:none,travel:none,
+      dive:none,motion:none,hush:none,drag:none};
+  }
+
   let ctx, master, wind, tone, noise, breeze, scene, sceneGain, on = false;
   let current = '', quiet = false;
   // A suspended AudioContext is not a visitor mute. The title shows the
   // desired state even if the browser needs a gesture to start playback.
   let muted = false;
   try { muted=sessionStorage.getItem('yx-audio-muted')==='1'; } catch {}
+  try { const choice=localStorage.getItem('yx-audio-muted'); if (choice!==null) muted=choice==='1'; } catch {}
   function enter() {
     if (muted) return;
     if (on) wakeAudio();
@@ -499,7 +586,7 @@ const atlasSound = (() => {
   }
   // Short UI sounds don't have to wait for all nine landing sequences.
   const clips=new Map();
-  let retryCues=0;
+  let retryCues=0, travelRequested=false;
   function loadBank(name) {
     return new Promise((resolve,reject)=>{
       const tag=document.createElement('script');
@@ -520,7 +607,7 @@ const atlasSound = (() => {
     });
   }
   async function prepareCues() {
-    if (!amount || !on || !ctx || !preference() || loadingCues || clips.size===37) return;
+    if (reduced || !amount || !on || !ctx || !preference() || loadingCues || clips.size===37) return;
     loadingCues=true;
     const decode=async name=>{
       for (const [key,encoded] of Object.entries(await loadBank(name))) {
@@ -536,7 +623,9 @@ const atlasSound = (() => {
       }
     };
     try {
-      await decode('cues-ui').catch(()=>{});
+      if (clips.size<14) await decode('cues-ui').catch(()=>{});
+      if (reduced || !on || !preference()) return;
+      if (!travelRequested && clips.size===14) return;
       await decode('cues-travel').catch(()=>{});
       if (clips.size!==37) await decode('cues');
     } catch {
@@ -570,11 +659,11 @@ const atlasSound = (() => {
   };
   function motion(value) {
     reduced = value;
-    if (value) stopRotation();
-    prepareCues();
+    if (value) { stopRotation(); clearCues(); }
+    else prepareCues();
   }
   function cue(key,group='touch',scale=1,wait=0,stack=false,pan=0) {
-    if (!ctx || !on || document.hidden || !preference()) return;
+    if (reduced || !ctx || !on || document.hidden || !preference()) return;
     if (!bank?.has(key)) {
       if (key === 'enter') pendingEntry = performance.now()+850;
       return;
@@ -629,6 +718,8 @@ const atlasSound = (() => {
     src.start(start);
   }
   function dive(id) {
+    travelRequested=true;
+    prepareCues();
     pendingEntry = 0;
     // A keyboard visit may follow dialog.close() before the asynchronous close event clears ducking.
     if (!on || !ctx || document.hidden || document.getElementById('viewer').open) return;
@@ -647,6 +738,8 @@ const atlasSound = (() => {
     if (!document.getElementById('viewer').open) cue('land'+id,'arrival',atlasField.hit(id));
   }
   function travel(key) {
+    travelRequested=true;
+    prepareCues();
     clearCues();
     cue(key,'travel',key==='enter'?1.38:.99);
   }
@@ -1223,6 +1316,7 @@ const atlasSound = (() => {
       const opening = button.id === 'title-audio';
       muted = opening ? !muted : on;
       try { sessionStorage.setItem('yx-audio-muted',muted?'1':'0'); } catch {}
+      try { localStorage.setItem('yx-audio-muted',muted?'1':'0'); } catch {}
       enable(!muted);
       if (on && !opening) cue('toggle');
     };

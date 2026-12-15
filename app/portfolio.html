@@ -92,7 +92,12 @@
             <button class="icon" id="list-mode" data-label="列表视图|List view" aria-pressed="false"><svg><use href="#rows"/></svg></button>
           </div>
         </div>
-        <div id="filters" role="group" data-label="按角色筛选|Filter by character"></div>
+        <div class="filter-track">
+          <div id="filters" role="group" data-label="按角色筛选|Filter by character"></div>
+          <button class="icon" id="filter-toggle" aria-controls="filters" aria-expanded="false" data-label="展开角色列表|Show all characters">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 9 7 7 7-7"/></svg>
+          </button>
+        </div>
       </div>
       <div class="collection">
         <div id="grid"></div>
@@ -130,14 +135,20 @@
   <dialog id="viewer" aria-labelledby="frameTitle">
     <div class="view-top">
       <h2 id="frameTitle"></h2>
-      <button class="wave-button" id="archive-sound"><span id="score-title"></span></button>
+      <button class="wave-button" id="archive-sound"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 10v4M7.5 6v12M12 2v20M16.5 8v8M21 10v4"/><path class="quiet-mark" d="M2 22 22 2"/></svg><span id="score-title"></span></button>
       <button id="archive-zoom">＋</button>
       <button class="icon" id="dismiss" data-label="关闭|Close" autofocus><svg><use href="#close"/></svg></button>
     </div>
-    <div id="photo"></div>
+    <div id="photo" aria-busy="false"></div>
+    <div id="viewer-info">
+      <p id="frameAlternate"></p>
+      <a id="frame-place"><svg aria-hidden="true"><use href="#globe"/></svg><span></span><svg aria-hidden="true"><use href="#open"/></svg></a>
+    </div>
+    <span id="image-status" role="status"></span>
+    <div id="filmstrip" role="group" data-label="跳至画面|Jump to image"></div>
     <div class="view-bottom">
       <button id="prevFrame" class="icon prev" data-label="上一张|Previous frame"><svg><use href="#next"/></svg></button>
-      <span id="position" aria-live="polite"></span>
+      <span id="position" aria-live="polite" aria-atomic="true"></span>
       <button id="nextFrame" class="icon" data-label="下一张|Next frame"><svg><use href="#next"/></svg></button>
     </div>
   </dialog>

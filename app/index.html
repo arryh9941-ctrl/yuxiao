@@ -1,7 +1,7 @@
 <!doctype html>
-<html lang="zh-CN" data-mobile="true" data-audio="mobile">
+<html lang="zh-CN" data-edition="official" data-mobile="true" data-audio="mobile">
 <head>
-  <link rel="preload" href="atlas/cues-ui.js" as="script">
+  <link rel="preload" href="atlas/AtlasSong.ttf" as="font" type="font/ttf" crossorigin>
   <script defer src="atlas/immersion.js"></script>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
@@ -85,7 +85,7 @@
     </button>
   </main>
   <header id="mast">
-    <button id="menu-open" class="menu-trigger" aria-haspopup="dialog" aria-expanded="false" aria-controls="menu" data-label="打开菜单|Open menu"><i></i><span data-zh="菜单" data-en="Menu"></span></button>
+    <button id="menu-open" class="menu-trigger" aria-haspopup="dialog" aria-expanded="false" aria-controls="menu" data-label="打开菜单|Open menu"><i></i><span class="maker" aria-hidden="true">余萧 <b>YUXIAO</b></span></button>
     <button id="brand" class="brand" aria-label="万界之间">
       <svg viewBox="0 0 464 158" fill="currentColor" aria-hidden="true">
         <title>万界之间</title>
@@ -110,8 +110,20 @@
       </button>
     </h1>
   </section>
+<section id="entrance" data-label="展馆入口|Exhibition entrance">
+    <button id="begin-trip"><span data-zh="探索地球" data-en="Explore Earth"></span><svg viewBox="0 0 32 20" aria-hidden="true"><use href="#arrow"/></svg></button>
+    <div class="film-intro">
+      <div class="rail-title">
+        <button id="begin-film"><span></span><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#ico-right"/></svg></button>
+        <a id="archive-link" data-page="archive" href="portfolio.html#archive"><span></span><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#out"/></svg></a>
+      </div>
+      <nav id="home-frames" data-label="直接欣赏作品|Go straight to an image"></nav>
+    </div>
+  </section>
+
   <section id="controls" data-label="地球控制|Globe controls" inert>
-    <p id="hint"><span data-zh="轻触空白显隐图标　·　轻触圆点探索" data-en="Tap space for controls · Tap a dot to explore">轻触空白显隐图标　·　轻触圆点探索</span></p>
+    <p id="hint"><span data-zh="拖动地球，轻触圆点探索" data-en="Drag Earth or tap a dot to explore">轻触空白显隐图标　·　轻触圆点探索</span></p>
+    <button id="earth-index" aria-controls="catalog"><svg aria-hidden="true"><use href="#ico-library"/></svg><span data-zh="作品目录" data-en="Works"></span></button>
     <div class="dock">
       <div id="quick" class="drawer" aria-hidden="true" inert>
         <div id="catalog" inert>
@@ -163,7 +175,7 @@
   </dialog>
   <div id="visit-notice" role="status" hidden></div>
   <section id="landing" aria-labelledby="site-place" inert>
-    <span id="orbit-help" hidden role="status" data-zh="轻触建筑看作品　·　轻触空白显隐界面" data-en="Tap building for art · Tap space to toggle UI"></span>
+    <span id="orbit-help" hidden role="status" data-zh="轻触建筑看作品，轻触空白查看地名" data-en="Tap building for art · Tap space to toggle UI"></span>
     <div id="site-head">
       <button id="lift" data-label="返回地球|Back to Earth"><svg viewBox="0 0 24 24" class="scene-symbol" aria-hidden="true"><path d="M14.5 4.5 7 12l7.5 7.5"/></svg></button>
       <div><button class="wave-button" aria-pressed="false" data-label="音乐与环境声|Music and ambience"><i></i><i></i><i></i><i></i><i></i></button>
@@ -171,6 +183,7 @@
       <button type="button" class="screen-toggle" id="site-screen" aria-label="进入全屏"><svg viewBox="0 0 24 24" aria-hidden="true"><path class="expand" d="M4 9V4h5 M15 4h5v5 M20 15v5h-5 M9 20H4v-5"/><path class="contract" d="M4 9h5V4 M15 4v5h5 M20 15h-5v5 M9 20v-5H4"/></svg></button>
       </div>
     </div>
+    <button id="site-art" aria-controls="detail"><span data-zh="查看作品" data-en="View work"></span><svg aria-hidden="true"><use href="#up"/></svg></button>
     <div class="legend" id="site-foot">
       <div class="cue"><span></span><b id="realm-score"></b><span></span></div>
       <h2 id="realm-name" aria-live="polite" aria-labelledby="site-place">
@@ -185,6 +198,7 @@
   </dialog>
   <section id="detail" tabindex="-1" role="dialog" aria-labelledby="work-name" inert>
     <div class="paper-top">
+      <button id="put-away" data-label="收起资料，返回地标|Close details and return to the landmark"><svg viewBox="0 0 24 24"><path d="m5 9 7 7 7-7"/></svg></button>
       <span class="folio"><span data-zh="作品" data-en="Work"></span> <b id="folio"></b> / <span id="folio-count"></span></span>
       <button class="wave-button" aria-pressed="false" data-label="音乐与环境声|Music and ambience"><i></i><i></i><i></i><i></i><i></i><span id="score-title" hidden></span></button>
     </div>
@@ -280,6 +294,19 @@
   </dialog>
   <dialog id="viewer" aria-labelledby="viewer-title">
     <div id="lightbox"><img id="original" draggable="false" alt=""></div>
+        <div class="film-title" aria-hidden="true"><strong></strong><span></span></div>
+    <button id="film-place">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><use href="#world"/></svg><span id="film-caption"></span>
+      <svg viewBox="0 0 24 24" aria-hidden="true"><use href="#ico-right"/></svg>
+    </button>
+    <div id="film-tools">
+      <nav id="film-frames" data-label="切换画面|Select image"></nav>
+    </div>
+    <div id="navigator" role="group" data-label="浏览放大区域|Explore zoomed image" hidden>
+      <img alt="" draggable="false"><i></i>
+      <button data-label="拖动或用方向键移动放大区域|Drag or use arrows to pan" aria-keyshortcuts="ArrowLeft ArrowUp ArrowDown ArrowRight"></button>
+    </div>
+
     <div id="frame-state" class="image-state" role="status" hidden></div>
     <output id="magnification" hidden></output>
     <div class="viewer-top">
@@ -290,9 +317,9 @@
     </div>
     <div id="viewer-guide" hidden data-zh="横屏看全景 · 双击看细节" data-en="Rotate for panorama · Double-tap for detail"></div>
     <div class="viewer-foot">
-      <span id="next-caption"></span>
+      <span id="next-caption" hidden></span>
       <button id="prev-frame" data-label="上一幅|Previous image"><svg class="reverse"><use href="#arrow"/></svg></button>
-      <span id="frame-number" aria-live="polite"></span>
+      <span id="frame-number" aria-live="polite" aria-atomic="true"></span>
       <button id="next-frame" data-label="下一幅|Next image"><svg><use href="#arrow"/></svg></button>
     </div>
   </dialog>

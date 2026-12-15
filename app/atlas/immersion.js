@@ -3,6 +3,38 @@
 window.Immersion=(()=>{
   const root=document.documentElement;
   const stats={built:0,reused:0,failed:0,uploaded:0,bytes:0,good:0};
+  // A frozen animation clock does not mean a finished frame. GPU uploads,
+  // texture fades, resizes and returning from background invalidate the frame.
+  let revision = 0, settling = 0;
+  function invalidate(duration = 0) {
+    revision++;
+    settling = Math.max(settling, performance.now() + duration);
+  }
+  for (const name of ['pageshow','resize','orientationchange']) {
+    window.addEventListener(name, () => invalidate());
+  }
+  document.addEventListener('visibilitychange', () => invalidate());
+  function frameCache() {
+    let saved, clock;
+    return (camera, env) => {
+      // Dynamic frames take this branch without allocating a cache key.
+      const paused = clock === env.age;
+      clock = env.age;
+      if (!paused || performance.now() < settling) {
+        saved = null;
+        return false;
+      }
+      // Snapshot the input values, since the caller mutates its pose and
+      // weather objects in place. This also handles framing during a drag.
+      const state = JSON.stringify([revision,camera,env]);
+      if (state === saved) {
+        stats.savedFrames = (stats.savedFrames || 0) + 1;
+        return true;
+      }
+      saved = state;
+      return false;
+    };
+  }
   let route='unknown',output=null;
   function device(l,t,r,b,next) {
     [l,t,r,b].forEach((v,i)=>{
@@ -152,6 +184,15 @@ window.Immersion=(()=>{
         worker.onerror=()=>fail();
       }catch{fail();}
     }
+    // A discarded context cannot consume replies from a previous mesh job.
+    gl.canvas.addEventListener('webglcontextlost', () => {
+      disabled = true;
+      worker?.terminate();
+      worker = job = null;
+      token++;
+      clearTimeout(timer);
+      cache.clear();
+    }, {once:true});
     idle(boot);
     // Only queue the latest destination if the user swipes mid-build.
     function dispatch(){
@@ -160,21 +201,27 @@ window.Immersion=(()=>{
       worker.postMessage({id:wanted,seq:token});
     }
     function request(id) {
-      if(wanted===id && !disabled)return;
+      if(wanted===id || disabled)return;
       reset(); wanted=id;
       if(!id)return;
       const key=String(id),hit=cache.get(key);
       if(hit){
         cache.delete(key);cache.set(key,hit);stats.reused++;return;
       }
-      boot();
-      if(!worker)return;
-      dispatch();
-      timer=setTimeout(fail,3000);
+      // Instant landings can build the mesh in this same task. Check the
+      // cache after paint instead of issuing a duplicate worker build.
+      const current = token;
+      Promise.resolve().then(() => {
+        if (token !== current || disabled || cache.has(key)) return;
+        boot();
+        if (!worker) return;
+        dispatch();
+        timer = setTimeout(fail, 3000);
+      });
     }
     return {request,prune,waiting:id=>wanted===id&&!disabled&&!cache.has(String(id))};
   }
-  return {device,mix,bus,stats,adapt,step,idle,meshes,get route(){return route;},get speaker(){return route==='speaker';}};
+  return {device,mix,bus,stats,adapt,step,idle,meshes,invalidate,frameCache,get route(){return route;},get speaker(){return route==='speaker';}};
 })();
 
 // Finite release feedback carries through short taps, including in the viewer.

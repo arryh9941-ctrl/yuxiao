@@ -2083,7 +2083,9 @@ const AtlasLandmarks = (() => {
         gl.uniform4f(u.screen,env.width,env.height,c.x,env.height-c.y);
         gl.uniform1i(u.grain,4);gl.uniform1i(u.modelShadow,11);
         gl.uniform1i(u.shaded,item.hero?1:0);
-        if(item.hero)gl.canvas.dataset.triangles=String(data.count/3);
+        if(item.hero && !reflection && gl.canvas.dataset.triangles !== String(data.count/3)) {
+          gl.canvas.dataset.triangles=String(data.count/3);
+        }
       }
       gl.drawElements(gl.TRIANGLES,data.count,gl.UNSIGNED_INT,0);
     }
@@ -2100,7 +2102,8 @@ const AtlasLandmarks = (() => {
         return;
       }
       if(!normal)init();
-      gl.canvas.dataset.landmark=list.map(m=>m.id).join(',');
+      const ids = list.length === 1 ? String(list[0].id) : list.map(m=>m.id).join(',');
+      if (gl.canvas.dataset.landmark !== ids) gl.canvas.dataset.landmark = ids;
       gl.enable(gl.DEPTH_TEST);
       gl.depthFunc(gl.LESS);
       if(hero){
@@ -2149,6 +2152,9 @@ const AtlasLandmarks = (() => {
       gl.clearColor(0,0,0,0);
       gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);
       drawOne(hero,c,env,false,true);
+      // Only the reflection color is sampled. The depth attachment will
+      // be cleared on the next pass, so tile GPUs can discard its storage.
+      gl.invalidateFramebuffer(gl.FRAMEBUFFER, [gl.DEPTH_ATTACHMENT]);
       gl.bindFramebuffer(gl.FRAMEBUFFER,null);
       gl.viewport(0,0,gl.drawingBufferWidth,gl.drawingBufferHeight);
     }
@@ -2782,6 +2788,7 @@ const AtlasRelief = (() => {
         gl.texParameteri(target,gl.TEXTURE_MIN_FILTER,gl.LINEAR_MIPMAP_LINEAR);
         pending.delete('mineral');
         textureLoaded=performance.now();
+        Immersion.invalidate(480);
       }).catch(e=>console.warn('Surface fallback',e.message));
     }
     function loadSky(name){
@@ -2803,6 +2810,7 @@ const AtlasRelief = (() => {
         }
         gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA8,gl.RGBA,gl.UNSIGNED_BYTE,source);
         skyLoaded=performance.now();
+        Immersion.invalidate(480);
       }).catch(()=>{if(sky===name)skyLoaded=0;});
     }
     function init(){
@@ -3791,7 +3799,8 @@ const AtlasPlanet = (() => {
     if (!gl.getProgramParameter(program, gl.LINK_STATUS)) throw Error(gl.getProgramInfoLog(program));
     gl.useProgram(program);
     const locations = {};
-    for (let i = 0; i < gl.getProgramParameter(program,gl.ACTIVE_UNIFORMS); i++) {
+    const uniformCount = gl.getProgramParameter(program,gl.ACTIVE_UNIFORMS);
+    for (let i = 0; i < uniformCount; i++) {
       const { name } = gl.getActiveUniform(program, i);
       locations[name] = gl.getUniformLocation(program, name);
     }
@@ -4087,7 +4096,9 @@ const AtlasPlanet = (() => {
       if (key === 'world') tag.fetchPriority = 'low';
       // An interrupted transfer or HTML fallback can fire load without
       // registering the texture. Never leave the loading screen pending.
+      const timeout = setTimeout(() => tag.onerror(), 18000);
       tag.onload = tag.onerror = () => {
+        clearTimeout(timeout);
         tag.remove();
         if (waiting.get(key) !== task) return;
         waiting.delete(key);
@@ -4121,8 +4132,63 @@ const AtlasPlanet = (() => {
     return img;
   }
   async function create(canvas, progress = () => {}) {
+    const reserve = {tiles:new Map()};
+    let current, work = null, model = null, rebuilding = false, lastLoss = -Infinity;
+    async function recover() {
+      if (rebuilding || !current) return;
+      rebuilding = true;
+      const old = current.canvas;
+      old.dataset.render = 'recovering';
+      const repeated = performance.now() - lastLoss < 30000;
+      lastLoss = performance.now();
+      current.release();
+      function fresh() {
+        const node = old.cloneNode();
+        for (const k of ['landmark','triangles','detail','region']) delete node.dataset[k];
+        return node;
+      }
+      try {
+        // Repeated driver losses are a signal to use the compatible renderer.
+        current = await mount(fresh(), () => {}, reserve, lost, repeated);
+      } catch (error) {
+        console.warn('Rebuilding with the compatible renderer', error);
+        current = await mount(fresh(), () => {}, reserve, lost, true);
+      }
+      old.replaceWith(current.canvas);
+      rebuilding = false;
+      Immersion.invalidate();
+      current.request(model);
+      current.local(work);
+    }
+    function lost() {
+      recover().catch(error => {
+        // Both graphics backends failed. The archive and viewer still work.
+        console.warn('Renderer recovery failed', error);
+        current.canvas.dataset.render = 'unavailable';
+        rebuilding = false;
+      });
+    }
+    current = await mount(canvas, progress, reserve, lost);
+    return {
+      get renderer() { return current.renderer; },
+      altitude: id => current.altitude(id),
+      waiting: id => !rebuilding && current.waiting(id),
+      request(id) {
+        model = id;
+        if (!rebuilding) current.request(id);
+      },
+      local(target) {
+        work = target;
+        if (!rebuilding) return current.local(target);
+      },
+      draw(camera, env) {
+        if (!rebuilding && env.width > 0 && env.height > 0) current.draw(camera, env);
+      }
+    };
+  }
+  async function mount(canvas, progress, reserve, lost, compatible = false) {
     let renderer;
-    try { renderer = makeRenderer(canvas); }
+    try { renderer = compatible ? software(canvas) : makeRenderer(canvas); }
     catch (error) {
       console.warn('WebGL unavailable', error);
       const next = canvas.cloneNode();
@@ -4130,10 +4196,12 @@ const AtlasPlanet = (() => {
       canvas = next;
       renderer = software(canvas);
     }
-    const cache = new Map();
-    let patchKey = '', reveal = 0, upcoming, heights = {};
+    const cache = reserve.tiles;
+    const unchanged = Immersion.frameCache();
+    let patchKey = '', reveal = 0, upcoming, heights = {}, released = false, selection = 0;
     async function globe(key) {
-      const data = await readPack(key);
+      const data = reserve[key] || await readPack(key);
+      if (released) return;
       const names = ['day','clouds','night','relief'];
       if (renderer.type === 'webgl2') names.push('depth','water');
       let done = 0;
@@ -4144,24 +4212,38 @@ const AtlasPlanet = (() => {
         // and release it before the next to avoid six RGBA buffers at once.
         for (const [i,name] of names.entries()) {
           const image = await bitmap(data[name]);
+          if (released) { image.close?.(); return; }
           await renderer.surface([image],key === 'world',i);
+          Immersion.invalidate();
           ready();
         }
       } else {
-        const limit = key === 'world' && (renderer.capacity < 16384 || matchMedia('(pointer:coarse)').matches);
+        const limit = !portable && key === 'world' && (renderer.capacity < 16384 || matchMedia('(pointer:coarse)').matches);
         const images = await Promise.all(names.map(async name => {
           const image = await bitmap(data[name],limit && (name === 'day' || name === 'relief') ? 8192 : 0);
           ready();
           return image;
         }));
+        if (released) {
+          images.forEach(image => image.close?.());
+          return;
+        }
         await renderer.surface(images,key === 'world');
       }
       if (renderer.type === 'webgl2' && data.heights) heights = data.heights;
+      if (key === 'compact' || !reserve.compact) reserve.compact = data;
       canvas.dataset.detail = key;
+      Immersion.invalidate();
     }
     canvas.dataset.render = renderer.type;
-    await globe('compact');
-    let phoneUpgrade = portable && !limited && renderer.type === 'webgl2' && renderer.capacity >= 4096;
+    try {
+      await globe('compact');
+    } catch (error) {
+      // A damaged or absent compact pack must not lock out the exhibition.
+      if (renderer.type === 'webgl2' && renderer.capacity < 4096) throw error;
+      await globe('world');
+    }
+    let phoneUpgrade = canvas.dataset.detail !== 'world' && portable && !limited && renderer.type === 'webgl2' && renderer.capacity >= 4096;
     // WebKit can omit the WebGL layer even on the first portrait frame.
     // Present through a separate canvas from startup, keeping GL textures
     // and the original renderer alive across orientation changes.
@@ -4182,18 +4264,31 @@ const AtlasPlanet = (() => {
         (innerWidth >= 720 || matchMedia('(pointer:fine)').matches)) {
       setTimeout(() => globe('world').catch(console.warn), 200);
     }
-    surface.addEventListener('webglcontextlost', e => {
-      e.preventDefault();
-      canvas.dataset.render = 'recovering';
-    });
-    surface.addEventListener('webglcontextrestored', () => location.reload());
+    if (renderer.type === 'webgl2') {
+      surface.addEventListener('webglcontextlost', lost, {once:true});
+      if (surface.getContext('webgl2').isContextLost()) {
+        surface.removeEventListener('webglcontextlost', lost);
+        const next = canvas.cloneNode();
+        canvas.replaceWith(next);
+        return mount(next, progress, reserve, lost, true);
+      }
+    }
     return {
-      renderer: renderer.type,
+      canvas, renderer: renderer.type,
+      release() {
+        released = true;
+        selection++;
+        // Region bitmaps are decoded independently of GL and remain valid.
+        // Keep the existing bounded LRU during recovery, including offline.
+        if (upcoming) delete upcoming.layer;
+        upcoming = null;
+      },
       altitude: id => heights[id] || 0,
       request:id=>renderer.request?.(id), waiting:id=>renderer.waiting?.(id),
       async local(work) {
         const key = work && work.region !== false ? 'region-' + (work.region ?? work.id) : '';
         if (key === patchKey) return;
+        const selected = ++selection;
         patchKey = key;
         if(upcoming && upcoming.layer!==undefined){delete upcoming.layer;reveal=0;}
         upcoming = null;
@@ -4201,10 +4296,10 @@ const AtlasPlanet = (() => {
         try {
           if (!cache.has(key)) {
             const data = await readPack(key);
-            if (mobile && key !== patchKey) return;
+            if (selected !== selection) return;
             const layers = renderer.type === 'webgl2' ? [data.day,data.relief,data.water] : [data.day];
             const [img,relief,water] = await Promise.all(layers.map(url => bitmap(url)));
-            if (mobile && key !== patchKey) {
+            if (selected !== selection) {
               for (const layer of [img,relief,water]) layer?.close?.();
               return;
             }
@@ -4239,6 +4334,7 @@ const AtlasPlanet = (() => {
         }
         const detail = max((camera.focus-.24)*1.55,(camera.zoom-2.2)*.8);
         env.patchFade = reveal ? clamp((performance.now()-reveal)/380)*clamp(detail) : 0;
+        if (released || unchanged(camera,env)) return;
         renderer.draw(camera,env);
         if (display) {
           if (canvas.width !== surface.width || canvas.height !== surface.height) {
@@ -4491,8 +4587,9 @@ const AtlasJourney = (() => {
     }
 
     let drawn = false;
+    const unchanged = Immersion.frameCache();
     function draw(camera,env) {
-      if (!g) return;
+      if (!g || ((drawn || env.climate) && unchanged(camera,env))) return;
       const active = env.climate && !env.climate.still && env.climate.weight > .001;
       if (!drawn && !active) return;
       const s = min(1.75,env.pixelRatio,Math.sqrt((phone ? 1050000 : 2400000)/(env.width*env.height)));

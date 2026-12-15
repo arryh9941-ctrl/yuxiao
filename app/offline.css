@@ -9,10 +9,35 @@
   font:500 1.15em/1.35 var(--serif);
   letter-spacing:.06em;
   color:var(--snow);
+  font-variant-numeric:tabular-nums;
 }
 .device-copy button:disabled {opacity:1;cursor:default}
-.device-copy small {display:block;color:#ffffffba;font-size:1em;line-height:1.5}
+.device-copy small {display:block;color:#ffffffba;font-size:1em;line-height:1.5;font-variant-numeric:tabular-nums}
 .device-copy #check-copy {font-size:1em;color:#cee4ea}
 html[data-audio="mobile"] #menu {background-color:rgb(7 15 20 / 76%)}
-.device-copy small:empty {display:none}
+.device-copy small:empty,.device-copy [hidden] {display:none!important}
 #menu-open.has-update i {background:#a7efff;box-shadow:0 0 9px #a7efff}
+.device-copy progress {
+  appearance:none;
+  display:block;
+  width:calc(100% - 28px);
+  height:3px;
+  margin:10px 14px 0;
+  border:0;
+  border-radius:2px;
+  overflow:hidden;
+  background:#ffffff29;
+  color:var(--selected,#cee4ea);
+  accent-color:var(--selected,#cee4ea);
+}
+.device-copy progress::-webkit-progress-bar {background:transparent}
+.device-copy progress::-webkit-progress-value {background:currentColor}
+.device-copy progress::-moz-progress-bar {background:currentColor}
+.device-copy .copy-live {
+  position:absolute;
+  width:1px;
+  height:1px;
+  overflow:hidden;
+  clip-path:inset(50%);
+  white-space:nowrap;
+}
