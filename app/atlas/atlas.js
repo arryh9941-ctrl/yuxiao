@@ -51,6 +51,7 @@
   // Bearing clockwise from north, depression from the local horizontal,
   // and line-of-sight distance in globe radii. Stable across translations.
   const landings = {
+    12:[-7,20,.073],
     4:[27,25,.082], 8:[30,25,.080], 7:[42,26,.100], 5:[-30,25,.078],
     1:[-12,26,.090], 6:[39,24,.078], 9:[38,24,.077], 10:[32,26,.085],
     11:[34,24,.082]
@@ -207,7 +208,7 @@
     const [start,end,high]=floors[id] || [25,90,18];
     const ridge=segment(abs(orbit.turn),start,end);
     const floor=mix(8,high,ridge);
-    return max(floor,11.44+orbit.pitch+(still?0:env.mouseY*1.64));
+    return max(floor,(id===12?16.1:11.44)+orbit.pitch+(still?0:env.mouseY*1.64));
   }
   const sitePivots = {4:.152,8:.153,7:.136,5:.142,1:.137,6:.161,9:.172,10:.174,11:.152};
   const siteFit = {7:.926,6:1.039,4:.97,8:.956,5:.949,1:1.021,9:1.04,10:1.016};

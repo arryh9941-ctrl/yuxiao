@@ -71,6 +71,7 @@ const AtlasLandmarks = (() => {
   const enabled = !new URLSearchParams(location.search).has('classic');
   // Axis relative to north, radius in globe units and coloured enamel.
   const sites = {
+    12:[8,.020,0x893529],
     7:[22,.022,0x258b9b], 6:[18,.020,0x982d2d], 4:[16,.020,0x258675],
     8:[12,.020,0x1a6984], 5:[-51,.019,0x30586e], 1:[-28,.019,0x61bbd2],
     9:[14,.019,0x376495], 10:[9,.019,0x315b5d], 11:[12,.020,0xab477a]
@@ -85,6 +86,7 @@ const AtlasLandmarks = (() => {
     0x514d4b,0x48824d,0x146975,0xd2f5fa,0x526c32,0xd8a565,0xf0faff,0x8e2a26,
     0xffab49,0xeab163,0xff5c11,0x90d5de,0xc1d3df,0xb3a487];
   const stains={
+    12:{0:0x875231,1:0xc89864,2:0x373337,4:0xdfc8a7,5:0x928476,6:0x63534b,14:0x845645,15:0x504848,16:0x606132,17:0x275663,18:0xc0d6d0,19:0x736935,22:0xac1720,28:0xb39c82},
     7:{0:0x9c7852,1:0xcca575,2:0x293844,4:0x92a3a4,5:0x4a5359,15:0x243541,17:0x077095,28:0x455461},
     6:{3:0x844a30,4:0xf7e2c5,7:0x882529,12:0x8d3024,28:0xd6b498},
     4:{0:0x967c41,1:0xd6b56a,3:0x6c6849,4:0x9f9d76,5:0x797f63,15:0x414e43,16:0x3e723c,17:0x197e70,28:0x798363},
@@ -98,6 +100,7 @@ const AtlasLandmarks = (() => {
   };
   const palette=id=>colors.map((c,i)=>stains[id][i]??(i===enamel?sites[id][2]:c));
   const climate={
+    12:[[-.66,.86,.455],[2.54,1.53,.78],[.37,.383,.427],[.99,.783,.578,.28]],
     // Direction towards sun, incident light, skylight, airborne scattering.
     7: [[.48,.49,.76],[.66,1.19,1.65],[.158,.264,.42],[.12,.58,.79,.35]],
     6: [[-.137,1.02,.393],[2.52,1.33,.61],[.48,.30,.265],[1.,.5,.17,.34]],
@@ -873,9 +876,145 @@ const AtlasLandmarks = (() => {
         spire(.237*s,cy+.213*t,.634,.067,.212,6);
       }
     }
+    function camelBanks(){
+      pool(1.17,.002,water);
+      const bend=y=>.106*sin(4*y+.6)+.054*y;
+      const ht=(x,y)=>{const z=abs(x-bend(y));return -.055+.249*smooth((z-.342)/.244)+.021*sin(y*12+x*3)+.24*smooth((y+.16)/.91)*smooth((z-.29)/.32)-.036*cos(9*x-4*y)};
+      const g=(s,j,k)=>{const y=-1.34+j*(2.73/40);const x=bend(y)+s*(.302+k*.055+.045*sin(10*y+k*.8));return [x,y,ht(x,y)-.47*smooth((hypot(x,y)-.88)/.49)+.022*rand()]};
+      for(const s of [-1,1]){
+        const grid=Array.from({length:41},(_,j)=>Array.from({length:22},(_,k)=>g(s,j,k)));
+        for(let j=0;j<40;j++)for(let k=0;k<21;k++){
+          const row=[grid[j][k],grid[j][k+1],grid[j+1][k+1],grid[j+1][k]];
+          face(k<4?basalt:k<6?rock:moss,...(s===1?row:row.reverse()));
+        }
+        for(let j=0;j<(small?24:70);j++){
+          const y=rand()*1.94-.95,x=bend(y)+s*(.29+rand()*.35),h=ht(x,y);
+          if(abs(y+.18)<.15||hypot(x,y)>1.06)continue;
+          const a=.018+.065*rand();
+          crag(x,y,-.05,a,a*.78,.064+max(0,h)+a*.45,basalt,j%3?rock:moss,6);
+        }
+        for(let j=0;j<(small?5:17);j++){
+          const y=rand()*1.28-.45,x=bend(y)+s*(.59+rand()*.36);
+          if(hypot(x,y)>1.03||abs(y+.165)<.169||(s>0&&y>.04&&y<.53))continue;
+          const z=max(.065,ht(x,y)-.098);
+          grove(x,y,.093,.18+.169*rand(),2,z);
+        }
+        for(let j=0;j<8;j++){
+          const x=s*(.47+rand()*.18),y=-.82+.27*rand();
+          crag(x,y,-.055,.113,.081,.11+rand()*.09,basalt,rock);
+        }
+      }
+      for(let j=0;j<(small?12:45);j++){
+        const y=-.89+1.71*rand(),x=bend(y)+(.11+rand()*.19)*(j%2?1:-1);
+        if(abs(y+.17)<.147)continue;
+        const z=.008+rand()*.024;
+        crag(x,y,-.04,z*1.28,z*1.73,.04+z,slate,rock,6);
+        for(const s of [-1,1])face(foam,[x+s*z,y,.007],[x+s*(z+.006),y-.009,.009],[x+s*1.2*z,y-.076,.004]);
+      }
+    }
+    function slaughterbridge(){
+      phase(.116,.55);
+      // The bridge is deliberately low, with a wider clear opening at the centre.
+      place(0,-.203,-.055,()=>{
+        for(const s of [-1,1]){
+          box(.515*s,0,-.077,.282,.238,.315,basalt,.94);
+          const x=.198*s;
+          for(let j=0;j<6;j++){
+            const z=-.029+.039*j;
+            box(x,0,z,.09-.002*j,.238,.041,j%2?rock:basalt,.994);
+            for(const d of [-1,1]){
+              const tip=[x,.181*d,z],a=[x-.04,.108*d,z],b=[x+.04,.108*d,z],up=a=>[a[0],a[1],a[2]+.038];
+              face(rock,a,tip,up(tip),up(a));face(basalt,tip,b,up(b),up(tip));face(masonry,up(a),up(b),up(tip));
+            }
+          }
+        }
+        for(let j=0;j<5;j++)for(const [x,w] of [[-.319,.229],[0,.399],[.319,.229]])
+            box(x,-.10+.05*j,.202,w,.049,.049,j%2?masonry:rock);
+        box(0,0,.246,1.465,.231,.038,rock);
+        for(const s of [-1,1]){
+          box(0,s*.103,.266,1.46,.036,.063,basalt);
+          for(let j=0;j<19;j++){
+            const x=-.685+.076*j;
+            box(x,.106*s,.313,.075,.042,.024+.008*rand(),j%4?masonry:rock,.97);
+            if(!small)for(let n=0;n<2;n++)box(x+.021*(n%2),.122*s,.263+.023*n,.072,.011,.022,j%3?rock:slate);
+          }
+          for(let j=0;j<4;j++)box((.678+.042*j)*s,0,.262-.018*j,.042,.19,.022,rock);
+        }
+      });
+      phase(.28,.71);
+      crag(.48,.326,-.08,.349,.314,.47,basalt,moss,14);
+      crag(.595,.22,.005,.282,.244,.424,rock,moss,12);
+      for(let j=0;j<8;j++)box(.531,.00+j*.031,.257+j*.021,.139,.037,.023,masonry);
+      // Remnant of a hall, narrow unglazed lancets and missing courses silhouetted against dusk.
+      place(.518,.332,.08,()=>{
+        phase(.42,.987);
+        box(0,0,.36,.44,.365,.102,basalt,.936);
+        for(let k=0;k<4;k++)place(0,0,k*PI/2,()=>{
+          const w=k%2?.34:.402,d=k%2?.184:.154,base=.452,high=k===2?.323:.445;
+          box(0,-d,base,w,.038,.094,rock);
+          for(let j=0;j<3;j++){
+            const x=(j-1)*w*.322, b=w*.201;
+            if(k===2&&j===1)continue;
+            for(const s of [-1,1])box(x+s*w*.133,-d,base+.074,w*.062,.044,.21,masonry);
+            arch(x,-d,.551,b,.161,.042,.011,rock);
+            box(x,-d,.746,w*.33,.041,high-.277+.01*(j%2),masonry);
+            for(let t=0;t<3;t++)box(x+(t-1)*w*.103,-d,base+high,.041,.041,.022+rand()*.078,rock);
+          }
+          if(k!==2){
+            box(0,-d,.813,w+.012,.052,.025,rock);
+            box(0,-d,.877,w+.005,.051,.018,slate);
+          }
+          for(const s of [-1,1]){
+            box(w*.442*s,-d,.442,.052,.077,.45,rock,.72);
+            box(w*.442*s,-d,.429,.079,.102,.14,basalt,.77);
+          }
+        });
+        phase(.61,1.26);
+        const tx=.155,ty=.112;
+        box(tx,ty,.43,.159,.143,.613,rock,.94);
+        for(let j=0;j<8;j++) {
+          const u=j/7,wallH=.71-u*.38+(j%2)*.027+rand()*.035;
+          const x=-.187-j*.035,y=.012+.18*u;
+          crag(x,y,-.063,.106,.112,.403-.053*u,basalt,moss,9);
+          box(x,y,.266,.054,.086,wallH-.266,rock,.93);
+          box(x,y,wallH,.051,.076,.014+rand()*.026,masonry);
+          if(j%3===0)box(x,y-.045,.28,.022,.035,wallH-.318,basalt,.7);
+        }
+        for(let j=0;j<4;j++)place(tx,ty,PI*.5*j,()=>{
+          for(let n=0;n<2;n++){
+            box(0,-.073,.894-n*.197,.015,.006,.076,black);
+            box(0,-.076,.889-n*.197,.029,.014,.007,masonry);
+          }
+          box(0,-.078,1.037,.174,.026,.027,basalt);
+          for(let n=0;n<3;n++)box((n-1)*.068,-.076,1.056,.038,.034,.041+.022*rand(),masonry);
+        });
+        phase(.74,1.4);
+        disk(tx,ty,1.029,.006,.325,iron,8);
+        for(let j=0;j<18;j++){
+          const side=(u,v)=>[tx-.366*u+.104*Math.pow(u,6)*sin(v*PI),ty+.021*sin(9*u),1.339-.053*u-.015*sin(5*u)-v*(.126-.014*u-.019*u*u)+.018*sin(9*u)*u];
+          const u=j/18,v=(j+1)/18;
+          for(let a=0;a<4;a++)face(cloth,side(u,a/4),side(u,(a+1)/4),side(v,(a+1)/4),side(v,a/4));
+        }
+      });
+      phase(.42,.88);
+      for(let j=0;j<19;j++){
+        const x=-.839+.012*j,y=.57-.031*j;
+        const h=.438+.052*sin(8*y)+.029*rand();
+        box(x,y,.176,.102,.041,h-.176,rock,.9);
+        if(j%3!==0)box(x,y,h,.099,.039,.016+.049*rand(),basalt);
+      }
+      for(const s of [-1,1])for(let j=0;j<6;j++){
+        const x=s*(.765+.048*j),y=-.235-s*.04;
+        crag(x,y,-.078,.083,.133,.333-.029*j,basalt,moss,7);
+        box(x,y,.228-.027*j,.056,.178,.025,rock);
+      }
+      for(let j=0;j<10;j++)grove(.713+.155*rand(),.05-.07*j,.038,.149+.09*rand(),1,.117);
+      for(let j=0;j<5;j++)grove(-.793+.103*j,.19+.047*j,.076,.28+rand()*.22,4,.242);
+    }
+
     function foundation(){
       phase(0,.18);
-      ({7:underworld,6:forum,4:jungle,8:delta,5:headland,1:floe,9:ramparts,10:highland,11:lotusPond})[id]();
+      ({12:camelBanks,7:underworld,6:forum,4:jungle,8:delta,5:headland,1:floe,9:ramparts,10:highland,11:lotusPond})[id]();
     }
     function stair(x,y,z,w,run,rise,n,m=pearl){
       n=small?max(4,n>>1):n;
@@ -977,7 +1116,7 @@ const AtlasLandmarks = (() => {
         const a=rand()*tau,l=r*Math.sqrt(rand()),v=h*(.421+.81*rand());
         const X=x+l*cos(a),Y=y+l*sin(a);
         disk(X,Y,foot-.071,v*.041,.838*v+.071,timber,5,v*.009);
-        if(id===4||id===11){
+        if(id===4||id===11||id===12){
           for(let i=0;i<7;i++){
             const theta=tau*i*.381+a,L=v*.226*(1.-i*.098);
             const dx=cos(theta)*L,dy=sin(theta)*L,Z=foot+v*(.493+.066*i);
@@ -1651,7 +1790,7 @@ const AtlasLandmarks = (() => {
     }
     foundation();
     structureStart??=vertices.length;
-    ({7:sevenGates,6:rotunda,4:rainTemple,8:nile,5:coast,1:ice,9:chapel,10:keep,11:madanKamdev})[id]();
+    ({12:slaughterbridge,7:sevenGates,6:rotunda,4:rainTemple,8:nile,5:coast,1:ice,9:chapel,10:keep,11:madanKamdev})[id]();
     phase(1);
     const key=id+(small?'s':'');
     if(!profiles.has(key))profiles.set(key,profile(vertices,structureStart));

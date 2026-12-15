@@ -326,6 +326,66 @@ const importedWorks = [
       "莲间一息",
       "A Breath Among Lotuses"
     ]
+  },
+  {
+    "id": 12,
+    "name": [
+      "莫德雷德",
+      "Mordred"
+    ],
+    "text": [
+      "莫德雷德是圆桌骑士的成员之一、也是亚瑟王的嫡子。\n同时也是在剑栏之丘将亚瑟王杀死——为传说画上句点的叛逆之骑士。",
+      "Mordred is a Knight of the Round Table and King Arthur’s legitimate son.\nOn the Hill of Camlann, the Knight of Treachery slew Arthur and brought the legend to a close."
+    ],
+    "lat": 50.6386,
+    "lon": -4.6753,
+    "origin": {
+      "kind": "region",
+      "place": [
+        "英国康沃尔 · 卡梅尔河畔",
+        "River Camel, Cornwall, England"
+      ]
+    },
+    "credit": false,
+    "frames": [
+      "0012-01"
+    ],
+    "landing": {
+      "region": [
+        "英国 · 康沃尔",
+        "Cornwall, England"
+      ],
+      "place": [
+        "卡梅尔河畔",
+        "River Camel"
+      ]
+    },
+    "sizes": [
+      [
+        4700,
+        2000
+      ]
+    ],
+    "hd": [
+      [
+        9400,
+        4000
+      ]
+    ],
+    "score": [
+      "王不曾唤我",
+      "The King Never Called My Name"
+    ],
+    "culture": "arthur",
+    "weather": {
+      "kind": "dust",
+      "rgb": [
+        231,
+        208,
+        178
+      ]
+    },
+    "altitude": 0.023529411764705882
   }
 ];
 atlasWorks.push(...importedWorks);
