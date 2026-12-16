@@ -46,6 +46,12 @@
   let still = saved('yx-still')!==null ? saved('yx-still')==='1' : matchMedia('(prefers-reduced-motion: reduce)').matches;
   atlasSound.motion(still);
   let mode = 'intro', selected = -1, pageIndex = 0, hovering = -1;
+  let requestedView=null;
+  function queueView(i){
+    requestedView=i;
+    $('begin-trip').setAttribute('aria-busy','true');
+    $('begin-trip').querySelector('span').textContent=translated('正在准备地球','Preparing Earth');
+  }
   let world, path, zoomGoal, catalogOpen = false, hintTimer, lastMove = 0, quietUntil = 0;
   let entered = false, shotStart = 0, inspected = null;
   // Bearing clockwise from north, depression from the local horizontal,
@@ -55,7 +61,7 @@
     12:[-7,20,.073],
     4:[27,25,.082], 8:[30,25,.080], 7:[42,26,.100], 5:[-30,25,.078],
     1:[-12,26,.090], 6:[39,24,.078], 9:[38,24,.077], 10:[32,26,.085],
-    11:[34,24,.082]
+    11:[12,24,.082]
   };
   const home = { lon: 78, lat: 23, zoom: 1.02, side: 0, focus: 0, air: 0, dive: 0, shot:null };
   const intro = { ...home, lon: 101, lat: 23.5, zoom: 1.045, air: .91 };
@@ -65,6 +71,7 @@
   const look = { x: 0, y: 0 };
   let orbitSite = { turn:0, pitch:0, distance:1 };
   const env = { exhibition:rich && AtlasMotion.exhibition, width: 1, height: 1, pixelRatio: 1, age: 0, mouseX: 0, mouseY: 0 };
+  const discovery = AtlasDiscovery.create($('discovery'),$('forecast'),env,atlasSound);
   const size = {};
   const pins = [];
   const pinCenters = [];
@@ -209,7 +216,7 @@
     const [start,end,high]=floors[id] || [25,90,18];
     const ridge=segment(abs(orbit.turn),start,end);
     const floor=mix(8,high,ridge);
-    return max(floor,(id===12?16.1:(id===13?20.3:11.44))+orbit.pitch+(still?0:env.mouseY*1.64));
+    return max(floor,(id===13?20.3:id===12?16.1:id===10?22.4:id===11?17.6:id===5?15.4:11.44)+orbit.pitch);
   }
   const sitePivots = {4:.152,8:.153,7:.136,5:.142,1:.137,6:.161,9:.172,10:.174,11:.152};
   const siteFit = {7:.926,6:1.039,4:.97,8:.956,5:.949,1:1.021,9:1.04,10:1.016};
@@ -597,6 +604,7 @@
     if (!still) $('heading').getAnimations({ subtree:true }).forEach(anim => { anim.currentTime = 0; });
   }
   function explore({ instant = false, record = true } = {}) {
+    if(!world)return queueView(-1);
     if (record) remember('#earth',mode !== 'intro');
     const fromIntro = mode === 'intro';
     if (fromIntro && !instant) atlasSound.enter();
@@ -618,7 +626,8 @@
     }
   }
   function visit(i, record = true) {
-    if (!world || !works[i]) return;
+    if (!works[i]) return;
+    if (!world) return queueView(i);
     const work = works[i], previous = mode === 'detail';
     if (navigator.userActivation?.isActive) atlasSound.enter();
     if (record) remember('#work/'+pad(work.id),previous);
@@ -634,6 +643,7 @@
     if (!previous) setMode('detail');
     selected = i;
     directVisit = !viewer.open;
+    discovery.reset();
     $('reset-site').hidden=$('orbit-help').hidden=true;
     pageIndex = 0;
     clearLanding();
@@ -696,7 +706,7 @@
   function info(show,source=landing) {
     if (!inRealm() || mode !== 'detail' || viewer.open || show===inPanel() ||
         !landing.classList.contains('arrived')) return;
-    if (show) { returnFocus=source; hideSite(); }
+    if (show) { discovery.reset(); returnFocus=source; hideSite(); }
     atlasSound.cue(show ? 'read' : 'put','panel');
     landing.inert = show;
     sheet.inert = !show;
@@ -857,6 +867,7 @@
     }
   }
   function clearHighlight() {
+    discovery.forecast(null);
 
     hovering = -1;
     for (const pin of pins) pin.classList.remove('lit');
@@ -987,6 +998,7 @@
     pin.disabled = true;
     pin.tabIndex = -1;
     pin.dataset.id = work.id;
+    pin.style.setProperty('--weather','rgb('+AtlasJourney.mood(work).rgb.join(' ')+')');
     pin.style.setProperty('--delay',(-i*.74)+'s');
     pin.style.setProperty('--breath',(3.75+(i*13%8)*.23)+'s');
     pin.innerHTML = '<span class="pin-mark" aria-hidden="true"><i></i><em></em></span><b></b>';
@@ -1260,6 +1272,11 @@
       any ||= active;
     }
     layoutStars(any);
+    if(hovering>=0&&any&&mode==='orbit'&&!pinLayer.inert){
+      const el=catalogOpen?entries[hovering]:pins[hovering];
+      const r=el.getBoundingClientRect();
+      if(r.width)discovery.forecast(works[hovering].id,{x:r.left+r.width*.5,y:r.top+r.height*.5},performance.now());
+    }
 
   }
 
@@ -1288,6 +1305,12 @@
       markVisited();
     };
     image.onerror = () => {
+      if(image.preview) {
+        clearTimeout(image.upgradeTimer);
+        image.preview = null;
+        image.src = src;
+        return;
+      }
       clearTimeout(image.waiting);
       state.classList.add('failed');
       state.hidden = false;
@@ -1319,7 +1342,16 @@
     };
     // Some WebKit versions retain a failed response for the same URL.
     image.dataset.frameSource = src;
-    image.src = retry ? src+'?retry='+Date.now() : src;
+    // Keep the logical plate URL for resume and visitation, including the first paint.
+    clearTimeout(image.upgradeTimer);
+    image.underlay?.remove();
+    image.underlay=null;
+    image.preview = !retry && portable && env.width < env.height && env.width <= 620 &&
+      src.startsWith('images/plate-') ? {src} : null;
+    image.decoding = 'async';
+    image.src = image.preview ? src.replace('images/plate-','images/thumb-') :
+      retry ? src+'?retry='+Date.now() : src;
+    if(image.preview) image.upgradeTimer=setTimeout(()=>upgradePlate(image),650);
   }
   function refreshArticle(animate = false) {
     if (selected < 0) return;
@@ -1327,6 +1359,21 @@
     landing.classList.toggle('has-location',!!work.landing);
     $('site-place').textContent = (work.landing?.place ?? work.name)[language];
     landmark.setAttribute('aria-label',translated('查看作品资料 · ','View details · ')+work.name[language]);
+    const help=$('orbit-help');
+    const tips={
+      1:['点击星芒唤起环山暴风雪 · 拖动环顾','Tap the glint for a blizzard · Drag to orbit'],
+      4:['点击台阶或门廊落雷 · 拖动环顾','Tap steps or doorway for lightning · Drag to orbit'],
+      5:['点击台阶唤起潮声与飞鸥 · 拖动环顾','Tap the steps for gulls and waves · Drag to orbit'],
+      13:['轻点王座靠背的星芒，开启庆典 · 再点结束','Tap the star on the throne to celebrate · Tap again to end'],
+      12:['轻点桥上星芒，唤起桥下流水 · 拖动环顾','Tap the glint for wind and water · Drag to orbit'],
+      11:['轻点正中星芒，切换莲花与遗迹的形态 · 拖动环顾','Tap the glint to open or close the lotuses and ruins · Drag to orbit'],
+      10:['点击吊桥星芒收放桥面 · 拖动环顾','Tap the glint to lower or raise the drawbridge · Drag to orbit'],
+      6:['点击门牌星芒燃起大火 · 拖动环顾','Tap the crest to ignite the dome · Drag to orbit'],
+      7:['点击台阶逐排点火 · 拖动环顾','Tap steps to light each row · Drag to orbit'],
+      8:['点击台阶唤起沙暴 · 拖动环顾','Tap steps for a sandstorm · Drag to orbit'],
+      9:['点击彩窗星芒鸣钟 · 拖动环顾','Tap the rose window to ring the bell · Drag to orbit']
+    };
+    help.textContent=tips[work.id]?.[language]??translated(help.dataset.zh,help.dataset.en);
     $('realm-score').textContent = regionTitle(work);
 
     $('site-language').textContent = translated('English','中文');
@@ -1400,7 +1447,45 @@
   viewer.addEventListener('focusin',e => { if (e.target.closest('button')) wakeViewer(); });
   viewer.addEventListener('keydown',wakeViewer);
   viewer.addEventListener('click',e => { if (e.target.closest('button')) wakeViewer(); });
+  function upgradePlate(image) {
+    const shot=image.preview, full=image.id==='original';
+    if(!shot || shot.pending || (full ? !viewer.open : (viewer.open || !inPanel()))) return;
+    const zoomed=full && film.scale>1;
+    if(!zoomed && env.width<env.height && env.width*(devicePixelRatio||1)<=940)return;
+    const next=new Image();
+    shot.pending=true;
+    next.decoding='async';
+    next.src=shot.src;
+    next.decode().then(async ()=>{
+      if(image.preview!==shot)return;
+      // Let the zoom transition finish on the small image. Never blank that layer
+      // while WebView uploads the large texture, even after decode() resolved.
+      if(full && film.transition?.playState==='running') await film.transition.finished.catch(()=>{});
+      if(image.preview!==shot)return;
+      shot.pending=false;
+      if(full && !viewer.open)return;
+      if(!image.complete || !image.naturalWidth)return;
+      image.preview=null;
+      if(!full){image.src=shot.src;return;}
+      next.alt=image.alt;
+      next.draggable=false;
+      next.dataset.frameSource=shot.src;
+      next.style.cssText=image.style.cssText;
+      next.underlay=image;
+      image.removeAttribute('id');
+      image.setAttribute('aria-hidden','true');
+      image.style.cssText+=';width:100%;height:100%;object-fit:contain;position:absolute;pointer-events:none';
+      next.id='original';
+      image.after(next);
+      markVisited();
+      requestAnimationFrame(()=>requestAnimationFrame(()=>requestAnimationFrame(()=>{
+        image.remove();
+        next.underlay=null;
+      })));
+    }).catch(()=>{shot.pending=false;});
+  }
   function boundZoom() {
+    if(film.scale>1) upgradePlate($('original'));
     if (film.scale>1) $('viewer-guide').hidden=true;
     const image = $('original'), width = image.naturalWidth || 1, height = image.naturalHeight || 1;
     const fit = min(env.width/width,env.height/height);
@@ -1409,6 +1494,7 @@
     film.x = clamp(film.x,-dx,dx);
     film.y = clamp(film.y,-dy,dy);
     image.style.transform = 'translate3d('+film.x+'px,'+film.y+'px,0) scale('+film.scale+')';
+    if(image.underlay)image.underlay.style.transform=image.style.transform;
     motion?.zoom(film.scale>1);
     $('lightbox').classList.toggle('fit-out',film.scale > 1);
     updateLocator(width*fit,height*fit);
@@ -1481,6 +1567,7 @@
     if (selected < 0 || viewer.open || (!inPanel() && landing.inert)) return;
     // An explicit watch action from the site also confirms the visitor is here.
     if (!path || directVisit) { directVisit=true; registerLanding(); }
+    discovery.reset();
     hideSite();
     film.index = allFrames.findIndex(entry => entry.i === selected && entry.n === pageIndex);
     drawFrame(0);
@@ -1673,12 +1760,17 @@
       drag = false;
       started = { x:e.clientX, y:e.clientY, target:e.target, mode, site:selected, ready:siteReady(), time:e.timeStamp };
       if (pendingTap) clearTimeout(tapTimer);
+      if (siteReady() && !path) started.local=discovery.down(e);
       if (mode==='orbit' && e.target.closest('.pin')) setQuick(false);
       stopDrift();
     }
     touches.set(e.pointerId,{ x:e.clientX,y:e.clientY,t:e.timeStamp });
     if (!e.target.closest('.pin')) stage.setPointerCapture(e.pointerId);
-    if (touches.size > 1) { drag = true; if (mode==='detail') hideSite(); setQuick(false); }
+    if (touches.size > 1) {
+      discovery.interrupt();drag = true;
+      if (mode==='detail') hideSite();
+      setQuick(false);
+    }
   });
   stage.addEventListener('pointermove',e => {
     if (e.pointerType === 'mouse') {
@@ -1687,6 +1779,10 @@
     }
     const p = touches.get(e.pointerId);
     if (p && started && mode === 'detail' && inRealm()) {
+      if(started.local && !drag && discovery.move(e)){
+        if(env.interaction?.held){p.x=e.clientX;p.y=e.clientY;}
+        return;
+      }
       if (hypot(e.clientX-started.x,e.clientY-started.y)>4) drag = true;
       if (drag && !inPanel() && !path) {
         if(siteShown() || !$('orbit-help').hidden) hideSite();
@@ -1734,6 +1830,9 @@
     touches.delete(e.pointerId);
     if (e.pointerType !== 'mouse' && inRealm()) look.x = look.y = 0;
     if (!touches.size) {
+      if(started?.local && discovery.up(e)){
+        started=null;stage.classList.remove('dragging');return;
+      }
       if (drag) {
         lastMove = performance.now();
         if (e.timeStamp-p.t > 80 || e.type === 'pointercancel') stopDrift();
@@ -1833,6 +1932,7 @@
     syncDisplayIcon();
   }
   function translate() {
+    discovery.translate(language);
     document.documentElement.lang = translated('zh-CN','en');
     document.title = translated('万界之间 · 余萧 YUXIAO','Between Worlds · Yuxiao');
     for (const el of document.querySelectorAll('[data-zh]')) el.textContent = translated(el.dataset.zh,el.dataset.en);
@@ -2057,7 +2157,7 @@
     requestAnimationFrame(tick);
     if (document.hidden) { prev = 0; return; }
     const ms = prev ? now-prev : 16.67;
-    const active = path || zoomGoal || touches.size || abs(inertia.x)+abs(inertia.y) > .1;
+    const active = path || zoomGoal || touches.size || env.interaction || abs(inertia.x)+abs(inertia.y) > .1;
     const handHeld = portable && navigator.maxTouchPoints>0 && coarsePointer.matches;
     const minStep = (active || (inRealm() && !still && !viewer.open && !menu.open)) ? (world.renderer === 'canvas' ? 28
       : handHeld ? (touches.size || zoomGoal ? 14 : path ? Immersion.step() : 29) : 6)
@@ -2074,7 +2174,7 @@
     if (path) {
       const pending=path.to.shot;
       if(path.kind==='visit' && pending?.model && !pending.instant && now-path.start>path.duration*.45 && world.waiting(pending.id)){
-        const lag=Math.min(ms*.78,now-path.start-path.duration*.45);
+        const lag=Math.min(ms*.89,now-path.start-path.duration*.45);
         path.start+=lag;pending.start+=lag;
       }
       const progress = clamp((now-path.start)/path.duration);
@@ -2105,6 +2205,7 @@
   }
   function paint(now,resolve) {
     if (mode === 'intro' || mode === 'orbit') atlasSound.drawMeter(mode);
+    if (mode!=='detail'||viewer.open) discovery.reset();
 
     const camera = getCamera();
     if (resolve) resolveTerrain(camera);
@@ -2117,13 +2218,17 @@
       const framing=landed && (inPanel() || panelMoving);
       if (framing) frameLandmark(camera);
       const id=mode==='detail' ? works[selected]?.id || 0 : 0;
+      discovery.paint(camera,landed && !framing && !path && !menu.open && !farewell.open &&
+        env.models.find(m=>m.id===id && m.detail>.1),now,language);
       atlasSound.camera(id, (camera.heading ?? 0)-(landings[id]?.[0] ?? 0),
         orbitSite.pitch,orbitSite.distance,2*camera.frameX/env.width-1,
         1-2*camera.frameY/env.height,inPanel(),camera.focus);
-      world.draw(camera,env);
+      const local=env.models[0]?.id;
+      const scene=local===11||local===12?{...env,age:0}:env;
+      world.draw(camera,scene);
       // The first draw builds the profile, including on an instant landing.
       if (landed && !framing) frameLandmark(camera);
-      journey.draw(camera,env);
+      journey.draw(camera,scene);
     }
     markPins(camera,now);
     if (inRealm() && landing.classList.contains('arrived')) pinLayer.inert = true;
@@ -2221,7 +2326,12 @@
   window.addEventListener('pageshow',()=>{if(built) syncEntrance();});
   window.addEventListener('storage',e=>{if(e.key===resumeKey || e.key===null) syncEntrance();});
   function openReel(pos) {
-    if (!world || mode!=='intro' || viewer.open || !allFrames[pos]) return;
+    if (mode!=='intro' || viewer.open || !allFrames[pos]) return;
+    if(!world&&requestedView!==null){
+      requestedView=null;
+      $('begin-trip').removeAttribute('aria-busy');
+      $('begin-trip').querySelector('span').textContent=translated('探索地球','Explore Earth');
+    }
     fromReel=true;
     reelWork=-1;
     film.index=pos;
@@ -2315,6 +2425,7 @@
   };
   window.addEventListener('resize',()=>{
     if (viewer.open) requestAnimationFrame(()=>centerButton($('film-frames'),film.index));
+    requestAnimationFrame(()=>upgradePlate($(viewer.open?'original':'plate-photo')));
   });
 
   async function start() {
@@ -2341,7 +2452,12 @@
       prev = 0;
       body.classList.toggle('paused',document.hidden);
     });
-    const slow = setTimeout(() => { $('load-error').hidden = false; },3500);
+    if(!location.hash){
+      populateEntrance();
+      body.classList.add('gallery-first');
+      $('stage').setAttribute('aria-busy','true');
+    }
+    const slow = setTimeout(() => { $('load-error').hidden = false; },5500);
     $('load-label').textContent = translated('正在构建世界','Building the globe');
     world = await AtlasPlanet.create($('planet'),(done,total) => {
       $('loaded').style.strokeDashoffset = 100*(1-done/total);
@@ -2351,18 +2467,27 @@
     $('load-error').hidden = true;
     $('loaded').style.strokeDashoffset = '0';
     $('load-label').textContent = translated('地球已就绪','Earth is ready');
-    populateEntrance();
+    if(!built)populateEntrance();
+    $('stage').removeAttribute('aria-busy');
+    $('begin-trip').removeAttribute('aria-busy');
+    $('begin-trip').querySelector('span').textContent=translated('探索地球','Explore Earth');
     if (location.hash) route();
-    else if (!still) {
+    else if(requestedView!==null&&!viewer.open){
+      const target=requestedView;
+      requestedView=null;
+      if(target<0)explore();else visit(target);
+    }
+    else if (!still&&!viewer.open) {
       Object.assign(pose, { ...intro, zoom:.91, lon:89, air:1.32 });
       fly(intro,2270,'intro');
     }
     tick(performance.now());
     body.classList.remove('loading');
-    atlasSound.beginTitle();
+    if(mode==='intro'&&!viewer.open)atlasSound.beginTitle();
   }
   start().catch(error => {
     console.error(error);
+    body.classList.remove('gallery-first');
     $('load-label').textContent = translated('地球暂时无法载入','The globe could not load');
     $('retry-globe').hidden = false;
     $('load-error').hidden = false;

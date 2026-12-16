@@ -285,7 +285,7 @@ const atlasField = (() => {
     Immersion.mix(ctx,master,limit);
     limit.connect(guard).connect(ctx.destination);
   }
-  return {label,camera,load,supports,object,play,out,pref,hit:id=>sites[id]?.hit ?? .88};
+  return {label,camera,load,supports,object,play,out,pref,turn:()=>frame.turn,hit:id=>sites[id]?.hit ?? .88};
 })();
 
 
@@ -395,6 +395,63 @@ function globeRotation(ctx,noise,output) {
   return turn;
 }
 
+// Discrete mono sources are placed before the headphone/speaker split.
+// In Web Audio listener space, X is right, Y is up and -Z is forward.
+const atlasShore = (() => {
+  const count=id=>id===5?6:id===10||id===13?5:0;
+  // Elevated salutes behind the arcade, applause at either end of the stands.
+  const festivalField=[[-1.15,1.04,-1.26],[1.15,1.04,-1.26],[0,.57,-1.32],[-1.21,.08,.24],[1.26,.12,.33]];
+  function position(id,index,t,turn=0,dx=0,raising=false){
+    const spin=turn*Math.PI/180;
+    if(id===5&&index>=4){
+      const {x,height,away}=AtlasLandmarks.gullFlight(index===4?0:3,t);
+      return [x*1.13,height*1.62,away*1.37];
+    }
+    let x,y,z;
+    if(id===13){
+      [x,y,z]=festivalField[index];
+    }else if(id===5){
+      // Four independently timed fronts meet the rock from different sides.
+      const a=[1.11,-1.1,-2.52,2.6][index]+.34*Math.sin(1.61*t+index)+dx*.65;
+      const r=1.23+.19*Math.cos(2.487*t+index*.41);
+      x=r*Math.sin(a);y=-.38;z=-r*Math.cos(a);
+    }else{
+      const down=AtlasLandmarks.bridgeProgress(t,raising);
+      if(index===0){
+        x=.31+.23*down;y=.16-.56*down;z=-1.32+.61*down;
+      }else if(index<=2){
+        x=(index===1?-.58:.99)+.11*down;y=.35-.4*down;z=-.89+.36*down;
+      }else{
+        x=index===3?-1.28:1.37;y=-.59;z=.39+.41*Math.sin(1.24*t+index);
+      }
+    }
+    return [x*Math.cos(spin)-z*Math.sin(spin),y,z*Math.cos(spin)+x*Math.sin(spin)];
+  }
+  const level=(id,i,raising)=>id===13?(i<3?1.19:1.08):id===5?(i<4?1.26:1.03):i===0?(raising?.82:1.07):i<=2?.92:1.09;
+  function voice(ctx,dst,buffer,id,i,t,now,turn,dx,raising,ended){
+    const src=ctx.createBufferSource(),bus=ctx.createGain();
+    src.buffer=buffer;
+    bus.gain.value=level(id,i,raising);
+    const spatial=atlasField.object(ctx,src,bus);
+    bus.connect(dst);
+    function move(t,now,turn,dx,first=false){
+      spatial.at(...position(id,i,t,turn,dx,raising),now,first);
+    }
+    move(t,now,turn,dx,true);
+    src.onended=()=>{
+      src.disconnect();spatial.dispose();bus.disconnect();
+      ended?.();
+    };
+    src.start(now,t);
+    return {move,stop(){
+      const now=ctx.currentTime;
+      bus.gain.setTargetAtTime(.00001,now,.012);
+      src.stop(now+.065);
+    }};
+  }
+  return {count,position,level,voice};
+})();
+
 // One audio context for the globe, visitor cues and local stereo scores.
 // No score is requested until the visitor opts into sound and visits its work.
 const atlasSound = (() => {
@@ -481,7 +538,7 @@ const atlasSound = (() => {
     const none=()=>{};
     return {enable,enter,labels,ambience,fly:(_,kind,_duration,id)=>ambience(kind,id),
       beginTitle:labels,drawMeter:none,camera:none,cue:none,arrive:none,travel:none,
-      dive:none,motion:none,hush:none,drag:none};
+      dive:none,motion:none,detail:none,hush:none,drag:none};
   }
 
   let ctx, master, wind, tone, noise, breeze, scene, sceneGain, on = false;
@@ -610,7 +667,13 @@ const atlasSound = (() => {
     if (reduced || !amount || !on || !ctx || !preference() || loadingCues || clips.size===37) return;
     loadingCues=true;
     const decode=async name=>{
-      for (const [key,encoded] of Object.entries(await loadBank(name))) {
+      const entries=Object.entries(await loadBank(name));
+      if (name==='cues-travel') {
+        const focus=['dive','diveL','diveR','land'+scoreId,'detail'+scoreId,'lift'];
+        const priority=k=>focus.includes(k)?focus.indexOf(k):focus.length;
+        entries.sort(([a],[b])=>priority(a)-priority(b));
+      }
+      for (const [key,encoded] of entries) {
         if (clips.has(key)) continue;
         try {
           clips.set(key,await ctx.decodeAudioData(audioBytes(encoded).buffer));
@@ -623,6 +686,10 @@ const atlasSound = (() => {
       }
     };
     try {
+      const network=navigator.connection;
+      if (!bundled && (network?.saveData||/^(slow-)?2g$/.test(network?.effectiveType))) {
+        await decode('cues');return;
+      }
       if (clips.size<14) await decode('cues-ui').catch(()=>{});
       if (reduced || !on || !preference()) return;
       if (!travelRequested && clips.size===14) return;
@@ -647,6 +714,8 @@ const atlasSound = (() => {
   }
   function clearCues() {
     stopRotation();
+    detail(null);
+    if (!on||reduced||document.hidden||!preference()) releasePreparation();
     pendingEntry = 0;
     destination = 0;
     for (const group of [...live.keys()]) stopCue(group);
@@ -654,13 +723,13 @@ const atlasSound = (() => {
   if (amount) amount.oninput = () => {
     if (fx) fx.gain.setTargetAtTime(preference(),ctx.currentTime,.02);
     if (!preference()) clearCues();
-    else prepareCues();
+    else {prepareCues();prepareScene();}
     amount.nextElementSibling.textContent = amount.value + '%';
   };
   function motion(value) {
     reduced = value;
     if (value) { stopRotation(); clearCues(); }
-    else prepareCues();
+    else {prepareCues();prepareScene();}
   }
   function cue(key,group='touch',scale=1,wait=0,stack=false,pan=0) {
     if (reduced || !ctx || !on || document.hidden || !preference()) return;
@@ -738,7 +807,7 @@ const atlasSound = (() => {
     if (!document.getElementById('viewer').open) cue('land'+id,'arrival',atlasField.hit(id));
   }
   function travel(key) {
-    travelRequested=true;
+    if(key!=='enter'||bundled)travelRequested=true;
     prepareCues();
     clearCues();
     cue(key,'travel',key==='enter'?1.38:.99);
@@ -790,7 +859,7 @@ const atlasSound = (() => {
     }
     function fallback() {
       if (dead || winner || sources.length!==1 || !canRetry) return;
-      const base='https://raw.githubusercontent.com/arryh9941-ctrl/yuxiao/e3ae88214f43ea3a020a10400d4d276dfca3c97e/app/atlas/';
+      const base='https://raw.githubusercontent.com/arryh9941-ctrl/yuxiao/2971c8cab0a8218857ddaf5a5197502229353f5c/app/atlas/';
       try { add(base+name+'.mp3',true); }
       catch { if (sources.every(t=>t.failed)) recover(); }
     }
@@ -1249,6 +1318,7 @@ const atlasSound = (() => {
     wakeAudio();
     volume();
     player?.resume?.();
+    prepareScene();
     if (scoreId && failed && !player) {
       failed=false;
       labels();
@@ -1277,6 +1347,8 @@ const atlasSound = (() => {
     current = kind;
     const id = tracks.has(workId) ? workId : 0;
     if (id !== scoreId) {
+      releasePreparation();
+      detail(null);
       cancelPending();
       fadeOut(false);
       position = 0;
@@ -1292,6 +1364,7 @@ const atlasSound = (() => {
     mixAmbience();
     labels();
     if (on && id && !player) startScore(id);
+    if (on && id) prepareScene();
   }
   function fly(forward = true, kind = '', duration = 1.5, workId = 0) {
     ambience(kind,workId);
@@ -1300,6 +1373,663 @@ const atlasSound = (() => {
     wind.frequency.cancelScheduledValues(now);
     wind.frequency.setTargetAtTime(forward ? 1450 : 830,now,duration*.18);
     wind.frequency.setTargetAtTime(390,now+duration*.48,.32);
+  }
+  // One environmental voice downstream of the existing effect level and
+  // master mute. The scene's score and spatial stems keep their own clock.
+  let accent=null;
+  const acoustics={
+    4:[2740,.78,.096],
+    7:[268,5.1,.18],8:[545,7,.24]
+  };
+  // Audio for the current landmark only. The landing/UI collections have
+  // independent caches and can never delay a celebration, wave or bridge.
+  const realmClips=new Map();
+  const weatherClips=new Map();
+  let warmJob,weatherVoice;
+  function releasePreparation(){
+    if(!warmJob)return;
+    clearTimeout(warmJob.timer);
+    warmJob.worker?.terminate();
+    warmJob=null;
+  }
+  function prepareScene(){
+    if(!on||!amount||!ctx||!preference()||reduced||document.hidden||!scoreId||
+       typeof AtlasLandmarks==='undefined')return;
+    const id=scoreId;
+    if(warmJob?.id===id)return;
+    releasePreparation();
+    const n=atlasShore.count(id);
+    const job=warmJob={id};
+    const active=()=>warmJob===job;
+    if(n){
+      if(realmClips.has(id))return;
+      const readVoices=async attempt=>{
+        try{
+          const encoded=await loadBank('realm-'+id);
+          if(!active())return;
+          const voices=[];
+          // Decode in pairs so music and navigation keep a decoder available.
+          for(let i=0;i<n;i+=2){
+            const decode=j=>ctx.decodeAudioData(audioBytes(encoded['realm'+id+'-'+j]).buffer);
+            voices.push(...await Promise.all(i+1<n?[decode(i),decode(i+1)]:[decode(i)]));
+            if(!active())return;
+          }
+          if(realmClips.size>=2)realmClips.delete(realmClips.keys().next().value);
+          realmClips.set(id,voices);
+        }catch{
+          if(active()&&attempt<2)job.timer=setTimeout(()=>readVoices(attempt+1),550+attempt*1100);
+          else if(active())warmJob=null;
+        }
+      };
+      readVoices(0);
+      return;
+    }
+    if(![1,4,6,7,8,9,11,12].includes(id))return;
+    // Promote existing variants together. Otherwise returning to a partially
+    // evicted pond can replace the closing sound while restoring the opening.
+    const cues=[];
+    for(const k of id===11?[11,'pondClose','pondWake']:[id]){
+      const clip=weatherClips.get(k);
+      if(!clip)cues.push(k);
+      else{weatherClips.delete(k);weatherClips.set(k,clip);}
+    }
+    if(!cues.length)return;
+    const rate=ctx.sampleRate;
+    const {fireRows,gateImpact,summitTime}=AtlasLandmarks;
+    const config={rate,fireRows,gateImpact,summitTime};
+    const store=(cue,channels)=>{
+      const clip=ctx.createBuffer(2,channels[0].length,rate);
+      clip.getChannelData(0).set(channels[0]);
+      clip.getChannelData(1).set(channels[1]);
+      if(weatherClips.size>=4)weatherClips.delete(weatherClips.keys().next().value);
+      weatherClips.set(cue,clip);
+    };
+    // WebViews with disabled workers use short cooperative slices, including
+    // on a cold tap. A missed frame never triggers synchronous synthesis.
+    function fallback(){
+      if(!active())return;
+      job.worker?.terminate();job.worker=null;
+      const input=noise.getChannelData(0);
+      let render;
+      function next(){
+        if(!active())return;
+        while(cues.length&&weatherClips.has(cues[0]))cues.shift();
+        if(!cues.length)return;
+        if(!render)render=renderWeather(cues[0],input,config);
+        const until=performance.now()+2;
+        do{
+          const step=render.next();
+          if(step.done){
+            store(cues.shift(),step.value);
+            render=null;break;
+          }
+        }while(performance.now()<until);
+        if(cues.length)job.timer=setTimeout(next,4);
+      }
+      job.timer=setTimeout(next,0);
+    }
+    try{
+      const src="'use strict';\n"+renderWeather.toString()+"\n("+renderInThread.toString()+")();";
+      const url=URL.createObjectURL(new Blob([src],{type:'text/javascript'}));
+      try{job.worker=new Worker(url);}finally{URL.revokeObjectURL(url);}
+      job.worker.onerror=e=>{e.preventDefault();fallback();};
+      job.worker.onmessage=({data})=>{
+        if(!active())return;
+        store(data.cue,data.channels);
+        if(data.last){job.worker.terminate();job.worker=null;}
+      };
+      job.worker.postMessage({cues,config});
+    }catch{fallback();}
+  }
+  function renderInThread(){
+    self.onmessage=({data:{cues,config}})=>{
+      const input=new Float32Array(config.rate*7);
+      for(let i=0;i<input.length;i++)input[i]=Math.random()*2-1;
+      for(const cue of cues){
+        const render=renderWeather(cue,input,config);
+        let step;
+        do{step=render.next();}while(!step.done);
+        const channels=step.value;
+        self.postMessage({cue,channels,last:cue===cues[cues.length-1]},channels.map(c=>c.buffer));
+      }
+    };
+  }
+  function* renderWeather(id,input,AtlasLandmarks){
+    const rate=AtlasLandmarks.rate;
+    const weatherCues={
+      1:[7.4,makeBlizzard],4:[5.76,makeThunder],6:[8.4,makeBlaze],
+      7:[7.8,makeProcession],8:[7.95,makeSandstorm],9:[8.8,makeBell],
+      11:[3.2,makeBloom],pondClose:[3.2,makeFold],pondWake:[3.2,makeWater],12:[8,makeRiver]
+    };
+    const [duration,render]=weatherCues[id];
+    const length=Math.round(rate*duration);
+    const channels=[new Float32Array(length),new Float32Array(length)];
+    const clip={length,sampleRate:rate,duration,getChannelData:i=>channels[i]};
+    yield* render(clip,input,hz=>1-Math.exp(-Math.PI*2*hz/rate));
+    return channels;
+    // Smooth fronts and short, rounded gusts. Times are in seconds.
+    function riseAt(t,start,end){
+      const u=Math.max(0,Math.min(1,(t-start)/(end-start)));
+      return u*u*(3-2*u);
+    }
+    function surge(t,centre,width){
+      const u=(t-centre)/width;
+      return 1/((1+u*u)*(1+u*u));
+    }
+    // The three layers overlap briefly as the petals spread and the masonry
+    // leaves its plinth. Closing has a separate landing, not reversed water.
+    function* makeFold(...args){yield* makeBloom(...args,true);}
+    function* makeBloom(clip,input,pole,closing=false){
+      yield* makeWater(clip,input,pole);
+      const {sampleRate:rate,length}=clip, tau=2*Math.PI;
+      const air=pole(6250),silk=pole(1780),body=pole(255),low=pole(104),dc=pole(36);
+      const poleWear=pole(32),contact=closing?1.56:.245;
+      const rand=i=>input[(i*7919+3543)%input.length];
+      for(let ch=0;ch<2;ch++){
+        const out=clip.getChannelData(ch);
+        let hi=0,mid=0,rock=0,base=0,floor=0,wear=0;
+        for(let i=0;i<length;i++){
+          if((i&8191)===8191)yield;
+          const t=i/rate,age=t-contact;
+          const n=input[(i+ch*74123+11945)%input.length];
+          const dry=input[i+15321];
+          hi+=air*(n-hi);mid+=silk*(hi-mid);rock+=body*(.69*dry+.51*n-rock);
+          base+=low*(rock-base);floor+=dc*(base-floor);
+          wear+=poleWear*(n-wear);
+          // Broad, slowly shifting pressure and the grain of stone in contact.
+          const heavy=riseAt(t,.115,.44)*riseAt(1.76-t,0,.46);
+          const pulse=1+.16*Math.sin(19*t+ch)+.13*Math.cos(32*t)+.12*Math.sin(53*t+ch*.78);
+          out[i]+=heavy*pulse*(2.12*(base-floor)+.52*(rock-base)+.012*(mid-rock)*(1+8*Math.abs(wear)));
+          if(age>0){
+            const attack=riseAt(age,0,.014)*Math.exp(-9.8*age);
+            out[i]+=attack*(.145*Math.sin(tau*(69*age+.57*(1-Math.exp(-23*age))))+.075*Math.sin(tau*134*age)+.28*(rock-base));
+          }
+          // Several folds open in succession, gently panned across the pond.
+          const u=closing?1.76-t:t;
+          const fold=surge(u,.16+.038*ch,.105)+.88*surge(u,.54-.072*ch,.123)+.84*surge(u,.87+.08*ch,.14);
+          out[i]+=riseAt(t,0,.055)*riseAt(1.84-t,0,.17)*fold*(.088*(hi-mid)+.109*(mid-rock))*(1+.26*Math.sin(68*u+ch));
+        }
+        // Tiny reflections of the petals catching the water, with a short
+        // soft resonant bloom above the much lower stone movement.
+        for(let j=0;j<8;j++){
+          const pitch=[523.25,783.99,1046.5,1174.66][(closing?7-j:j)%4]*(1+.004*rand(j+33));
+          const delay=.09+j*.159+.043*rand(j+8);
+          const pan=.69*rand(j+18);
+          const start=Math.floor(rate*(delay+.008*(ch?pan:-pan)));
+          const level=.067*(1+(ch?pan:-pan))*(.94+.14*rand(j));
+          for(let k=0;k<rate*.78;k++){
+            const t=k/rate,w=tau*pitch*t;
+            out[start+k]+=level*riseAt(t,0,.027)*Math.exp(-5.8*t)*(Math.sin(w)+.34*Math.sin(w*2.012)*Math.exp(-5*t));
+          }
+        }
+        yield;
+        // Random short mineral contacts at takeoff or when the blocks reseat.
+        for(let j=0;j<22;j++){
+          const at=contact+.09+.21*rand(j+77)+.36*(j/22)**2;
+          const start=Math.floor(at*rate),gain=(.47+.33*rand(j+109))*(1+.41*rand(j+128+ch*99));
+          for(let k=0;k<.128*rate;k++){
+            const t=k/rate;
+            out[start+k]+=gain*riseAt(t,0,.0014)*Math.exp(-58*t)*(.102*input[k+1547*j+41]+.074*Math.sin(tau*(320+166*rand(j+62))*t));
+          }
+        }
+        const left=Math.round(rate*(ch?.068:.047)),right=Math.round(rate*(ch?.139:.167));
+        for(let i=0;i<length;i++){
+          if((i&8191)===8191)yield;
+          const early=(i>=left?.19*out[i-left]:0)+(i>=right?.11*out[i-right]:0);
+          out[i]=.91*Math.tanh(1.52*(out[i]+early))*riseAt(length-i-1,0,.23*rate);
+        }
+      }
+    }
+    // Water under the terrace is quieter than the fast shallows at the bridge.
+    function* makeWater(clip,input,pole,river=false){
+      const {sampleRate:rate,length}=clip;
+      const bass=pole(115),body=pole(493),air=pole(2780),wash=pole(1050);
+      const duration=length/rate;
+      for(let k=0;k<2;k++){
+        const out=clip.getChannelData(k);
+        let a=0,b=0,c=0,d=0,e=0;
+        for(let i=0;i<length;i++){
+          if((i&8191)===8191)yield;
+          const t=i/rate,u=t-.27*k;
+          const n=input[(i+82951*k)%input.length];
+          a+=bass*(n-a);b+=body*(n-b);c+=air*(n-c);d+=air*(c-d);e+=wash*(d-e);
+          const moving=.68+.17*Math.cos(3.46*u-1.4)+.10*Math.sin(6.1*u)+.05*Math.cos(12.9*u);
+          const tide=riseAt(t,0,.48)*riseAt(duration-t,0,1.46);
+          out[i]=tide*moving*((b-a)*(river?.27:.32)+(d-e)*(river?.106:.071));
+        }
+        // Small irregular bubbles and drips close to the waterline.
+        if(!river){
+          // Overlapping little cavities in the moving shallows. The delay and
+          // level vary by ear, while each drop keeps the same pitch across ears.
+          for(let j=0;j<76;j++){
+            const r=input[1792+j*58],pan=input[811+j*128];
+            const at=.08+(j+.39*r)*.034+.00052*(k?pan:-pan);
+            const f=380+1060*(.5+.5*input[729+j*147])**2;
+            const amp=(.042+.095*r*r)*(1+(k?pan:-pan)*.58)*riseAt(duration-at,0,1.13);
+            const start=Math.round(at*rate);
+            for(let n=0;n<rate*.071;n++){
+              const t=n/rate,phase=6.283185*f*t*(1+(4.9+1.54*r)*t);
+              out[start+n]+=amp*riseAt(t,0,.0013)*Math.exp(-(92+33*r)*t)*Math.sin(phase);
+            }
+          }
+        }
+        const drops=river?77:17;
+        for(let j=0;j<drops;j++){
+          const u=input[871+j*17+k*641],at=(.22+(j+.38*u)*(duration-.83)/drops);
+          const gain=(river?.026:.111)*(.7+.3*u)*riseAt(duration-at,0,1.83);
+          const hz=494+456*(1+input[975+j*37+326*k]);
+          const start=Math.round(at*rate);
+          for(let i=0;i<.087*rate;i++){
+            const t=i/rate;
+            out[start+i]+=gain*Math.sin(6.283*hz*t*(1+3.9*t))*Math.exp(-81*t)*riseAt(t,0,.003);
+          }
+        }
+      }
+    }
+    function* makeRiver(...args){yield* makeWater(...args,true);}
+    function* makeBlizzard(clip,input,pole){
+      const {sampleRate:rate,length:count}=clip;
+      // Wind through open rock gaps. Retune damped resonators with the gusts,
+      // exciting them with moving air so the pitch never turns into a note.
+      function gap(width){
+        const radius=Math.exp(-Math.PI*width/rate),feed=Math.sqrt(1-radius*radius);
+        let x=0,y=0,a=0,b=0;
+        return {
+          tune(hz){
+            const phase=2*Math.PI*hz/rate;
+            a=radius*Math.cos(phase);b=radius*Math.sin(phase);
+          },
+          sample(n){
+            const next=a*x-b*y+feed*n;
+            y=b*x+a*y;x=next;
+            return y;
+          }
+        };
+      }
+      const body=pole(225),floor=pole(49),edge=pole(3560),muffle=pole(740),buffet=pole(4);
+      for(let k=0;k<2;k++){
+        const out=clip.getChannelData(k),side=k*2-1;
+        const offset=Math.floor(rate*(.81+3.1*k)),hollow=gap(69),whistle=gap(14),ridge=gap(64);
+        let lo=0,mid=0,sub=0,air=0,dust=0,soft=0,rattle=0,eddy=0;
+        let level=0,wind=0,high=0,pan=0;
+        for(let i=0;i<count;i++){
+          if(i%4096===4095)yield;
+          const t=i/rate,n=input[i%input.length],s=input[(i+offset)%input.length];
+          // Three broad fronts cross the listener at different speeds. Keep
+          // pressure centred and let the loose surface snow pass ear to ear.
+          if((i&31)===0){
+            const x=t-side*.118;
+            const sweep=surge(x,1.16,.88)+1.18*surge(t+side*.17,3.18,1.18)+.91*surge(x,5.19,.77);
+            const drift=.52*Math.sin(t*2.42-.97)+.27*Math.sin(3.62*t-1.1);
+            wind=.37+.63*sweep;
+            pan=1+side*.58*drift;
+            high=.11+.92*surge(x,1.48,.81)+surge(t+side*.19,3.58,.97)+.72*surge(x,5.37,.74);
+            level=riseAt(t,0,.58)*(1-riseAt(t,4.92,7.38));
+            hollow.tune(192+79*wind+11*Math.sin(t*4.16));
+            whistle.tune(367+134*high+21*Math.sin(t*1.61+.54)+8*Math.sin(t*5.13));
+            ridge.tune(724+192*wind+77*Math.sin(t*2.45-.8));
+          }
+          lo+=body*(n+.39*s-lo);mid+=body*(lo-mid);sub+=floor*(mid-sub);
+          air+=edge*(s-air);dust+=edge*(air-dust);soft+=muffle*(dust-soft);
+          rattle+=buffet*(s-rattle);eddy+=buffet*(rattle-eddy);
+          const pressure=(mid-sub)*2.29*wind*(1+Math.min(.45,29*Math.abs(eddy)));
+          const howl=.153*hollow.sample(.67*n+.72*s)*wind+.218*whistle.sample(s)*high+.067*ridge.sample(s)*wind;
+          const flurry=.245*soft+(.105+.126*high)*(dust-soft);
+          const gust=(howl+flurry*wind)*pan;
+          out[i]=.93*Math.tanh((pressure+gust)*level);
+        }
+      }
+    }
+    function* makeBlaze(clip,input,pole){
+      const {sampleRate:rate,length:count}=clip;
+      // One continuous flame. The slow pressure variations and the quicker
+      // curling edges share a soft envelope without ignition hits or snaps.
+      const low=pole(205),cut=pole(77),flame=pole(790),air=pole(2140);
+      const slow=pole(6),fast=pole(29);
+      for(let k=0;k<2;k++){
+        const out=clip.getChannelData(k);
+        const offset=Math.floor(rate*(.28+2.17*k));
+        let a=0,b=0,c=0,d=0,e=0,f=0,swirl=0,flutter=0,breath=0;
+        for(let i=0;i<count;i++){
+          if(i%4096===4095)yield;
+          const t=i/rate,n=input[i%input.length],s=input[(i+offset)%input.length];
+          a+=flame*(n+.54*s-a);b+=low*(a-b);c+=low*(b-c);d+=cut*(c-d);
+          e+=air*(s-e);f+=air*(e-f);
+          swirl+=slow*(s-swirl);flutter+=fast*(s-flutter);breath+=fast*(flutter-breath);
+          const rolling=1+.24*Math.tanh(56*swirl);
+          const lick=.5+.5*Math.tanh(33*breath);
+          const fire=riseAt(t,0,.43)*(.49+.51*riseAt(t,.36,3.52))*(1-riseAt(t,5.52,8.34));
+          const heat=(c-d)*3.64+(b-c)*.87;
+          const fringe=(a-b)*(.16+.35*lick)+f*(.039+.175*lick*lick);
+          out[i]=.93*Math.tanh((heat+fringe)*rolling*fire);
+        }
+      }
+    }
+    function* makeBell(clip,input,pole){
+      const {sampleRate:rate,length:count}=clip;
+      const bronze=new Float32Array(count);
+      // Hum, prime, minor third, fifth, nominal and upper modes. Asymmetry
+      // splits the modes into close pairs with independent beating and decay.
+      // Frequency, amplitude, decay time, frequency split and starting phase.
+      const modes=[
+        [93.1,.253,3.29,.41,1.1],[186.6,.213,2.62,.74,2.3],[222.4,.191,2.18,1.13,.3],
+        [278.8,.084,1.87,1.42,1.8],[373.5,.29,1.75,1.68,4.2],[491.6,.076,1.02,2.35,2.1],
+        [567.2,.13,1.29,2.84,.4],[622.1,.098,1.04,2.94,3.3],[774.7,.166,.96,3.58,1.5],
+        [947.2,.107,.71,4.32,5.1],[1197,.12,.53,6.45,3.3],[1490,.083,.49,7.39,4.4],
+        [1829,.067,.31,11.3,1.1],[2261,.063,.25,13.9,.4],[2837,.049,.17,18.5,2.8],
+        [3424,.033,.082,27.6,1.9],[4322,.021,.058,38.2,.5]
+      ];
+      for(const [hz,volume,tau,split,phase] of modes)for(let side=0;side<2;side++){
+        const w=2*Math.PI*(hz+side*split)/rate,decay=Math.exp(-1/(tau*rate));
+        const feedback=2*Math.cos(w)*decay,damping=decay*decay;
+        const end=Math.min(count,Math.ceil(7*tau*rate)),gain=volume*(side?.34:.66);
+        // A damped second-order resonator avoids per-sample trigonometry.
+        let a=gain*Math.sin(phase),b=gain*Math.sin(phase-w)/decay;
+        for(let i=0;i<end;i++){
+          if(i%16384===16383)yield;
+          bronze[i]+=a;
+          const next=feedback*a-damping*b;
+          b=a;a=next;
+        }
+      }
+      const knock=pole(860),clang=pole(5100);
+      let edge=0,body=0;
+      for(let i=0;i<rate*.43;i++){
+        if(i%4096===4095)yield;
+        const t=i/rate;
+        edge+=clang*(input[i]-edge);body+=knock*(edge-body);
+        const clapper=(edge-body)*.85*Math.exp(-t*137)+body*2.61*Math.exp(-t*39);
+        bronze[i]=bronze[i]*riseAt(t,0,.014)+clapper*riseAt(t,0,.0013);
+      }
+      // Early stone reflections and two unequal paths around the nave.
+      for(let k=0;k<2;k++){
+        const out=clip.getChannelData(k),soft=pole(2240),dark=pole(1470);
+        const [a,b,c,d,e,f]=[.037+.019*k,.099-.023*k,.164+.027*k,.307-.063*k,.446+.075*k,.729-.092*k]
+          .map(t=>Math.round(t*rate));
+        let wall=0,returning=0;
+        for(let i=0;i<count;i++){
+          if(i%8192===8191)yield;
+          const early=.31*(bronze[i-a]||0)+.23*(bronze[i-b]||0)+.16*(bronze[i-c]||0);
+          const late=.33*(out[i-d]||0)+.22*(out[i-e]||0)+.2*(out[i-f]||0);
+          wall+=soft*(early-wall);returning+=dark*(late-returning);
+          out[i]=.94*Math.tanh(1.14*(bronze[i]+wall+returning))*(1-riseAt(i/rate,7.4,8.8));
+        }
+      }
+    }
+    function* makeThunder(clip,input,pole){
+      const {sampleRate:rate,length:count}=clip;
+      const body=new Float32Array(count);
+      // Separate arrivals along the bolt. The first cluster carries the
+      // midrange crack, the later ones are mostly reflected low pressure.
+      // Seconds, crack, hollow claps, distant roll.
+      const ridge=[
+        [0,0,0,0],[.039,.16,.25,.16],[.085,.19,.29,.35],[.137,.54,.42,.2],
+        [.179,.52,.38,.31],[.211,1.46,.93,.77],[.262,.35,.22,.31],
+        [.345,.18,.31,.24],[.418,.92,.73,.63],[.575,.52,.42,.36],
+        [.674,.87,.56,.5],[.781,.44,.35,.24],[.862,.55,.68,.36],
+        [1.057,.13,.16,.17],[1.123,1.32,1.28,1.03],[1.19,.14,.23,.31],
+        [1.308,.64,1.18,.77],[1.43,.26,.53,.46],[1.69,.16,.84,.76],
+        [1.85,.18,.44,.36],[2.02,.31,.66,.49],[2.26,.12,.51,.69],
+        [2.46,.12,.54,.78],[2.7,.034,.20,.32],[2.87,.12,.55,.59],
+        [3.05,.11,.9,1.12],[3.21,.06,.61,.83],[3.44,.09,.78,1.46],
+        [3.57,.04,.44,.64],[3.78,.07,.76,1.18],[3.92,.04,.77,1.71],
+        [4.16,.02,.35,.8],[4.31,.03,.4,1.13],[4.57,.02,.25,.48],
+        [4.89,.014,.29,.58],[5.18,0,.12,.27],[5.57,0,0,0]
+      ];
+      // Closely spaced shocks excite the air in short, irregular bursts.
+      // Low-pass twice before the split so the front never becomes a hiss.
+      const edge=pole(1520),clap=pole(488),roll=pole(199),cut=pole(105);
+      const freq=2*Math.PI*821/rate,q=Math.sin(freq)*.48;
+      const b0=(1-Math.cos(freq))*.5/(1+q),a1=2*Math.cos(freq)/(1+q),a2=(q-1)/(q+1);
+      const decay=Math.exp(-1/(rate*.018));
+      let a=0,b=0,c=0,d=0,e=0,f=0,g=0,burst=0,i=0;
+      let x1=0,x2=0,y1=0,y2=0;
+      for(let j=1;j<ridge.length;j++){
+        const [time,snap,knock,bass]=ridge[j-1];
+        const [end,s,p,r]=ridge[j],span=1/((end-time)*rate);
+        for(;i<end*rate;i++){
+          if(i%8192===8191)yield;
+          const n=input[i],v=(i-time*rate)*span,u=v*v*(3-2*v);
+          burst*=decay;
+          if(Math.abs(n)>1-29/rate)burst=.27+.67*Math.abs(input[i+173]);
+          const y=b0*(n+2*x1+x2)+a1*y1+a2*y2;
+          x2=x1;x1=n;y2=y1;y1=y;
+          a+=edge*(y-a);b+=edge*(a-b);c+=clap*(b-c);d+=clap*(c-d);
+          e+=roll*(d-e);f+=roll*(e-f);g+=cut*(f-g);
+          const crack=(a-c)*2.55*(snap+u*(s-snap));
+          const hollow=(c-e)*2.41*(knock+u*(p-knock));
+          const rumble=(f-g)*3.92*(bass+u*(r-bass));
+          body[i]=(crack+hollow)*(.64+burst)+rumble*.85;
+        }
+      }
+      for(let k=0;k<2;k++){
+        const channel=clip.getChannelData(k);
+        const delay=[.041+.028*k,.158-.043*k,.303+.074*k,.635-.127*k].map(s=>Math.round(s*rate));
+        const soft=pole(540),drizzle=pole(4900);
+        const wall=Math.round(rate*(.017+k*.008));
+        let echo=0,air=0;
+        for(let i=0;i<count;i++){
+          if(i%8192===8191)yield;
+          const bounce=.42*(body[i-wall]||0)+.48*(body[i-delay[0]]||0)+.38*(body[i-delay[1]]||0)+
+            .36*(body[i-delay[2]]||0)+.29*(body[i-delay[3]]||0);
+          echo+=soft*(bounce-echo);
+          air+=drizzle*(input[(i+delay[2])%input.length]-air);
+          const fade=Math.min(1,i/(rate*.08),(count-i)/(rate*.63));
+          channel[i]=.94*Math.tanh(1.17*body[i]+echo+.079*air*fade)*Math.min(1,(count-i)/(rate*.54));
+        }
+      }
+    }
+    function* makeProcession(clip,input,pole){
+      const {fireRows,gateImpact,summitTime}=AtlasLandmarks;
+      const rate=clip.sampleRate;
+      const left=clip.getChannelData(0),right=clip.getChannelData(1);
+      // A single accelerating front across the entire row. Keep the low
+      // pressure centred, with separate turbulent edges on each side.
+      function* ignite(time,row){
+        const start=Math.round(rate*time),offset=Math.round((.19+row*.573)*rate);
+        const far=row/(fireRows.length-1),level=row===3?1.22:1.04-.23*far;
+        const breath=pole(92),body=pole(460),air=pole(3000-870*far);
+        const peak=.099+.005*(row%3),ember=Math.exp(-1/(rate*.004));
+        const west=Math.round(rate*.109),east=Math.round(rate*.224);
+        const base=pole(328),swell=pole(2220)-base;
+        let a=0,b=0,c=0,d=0,l=0,r=0,glow=0,jet=0;
+        for(let i=0;i<rate*.92;i++){
+          if(i%8192===8191)yield;
+          const t=i/rate,n=input[offset+i],x=t-peak;
+          const rise=Math.min(1,t/peak),rush=rise*rise*Math.exp(-Math.max(0,x)*13.4);
+          const puff=Math.min(1,1.4*rise)*Math.exp(-Math.max(0,x)*6.8);
+          const flare=Math.exp(-Math.abs(x)*40)+.45*Math.exp(-Math.abs(x-.036)*86);
+          a+=air*(n-a);b+=body*(a-b);c+=breath*(b-c);d+=breath*(c-d);
+          l+=air*(input[(offset+i+west)%input.length]-l);
+          r+=air*(input[(offset+i+east)%input.length]-r);
+          glow*=ember;
+          if(x>0&&Math.abs(n)>1-46/rate)glow=.15+.32*Math.abs(l);
+          const fizz=(.085*rush+.22*flare+.88*glow*Math.exp(-t*3.5))*rise;
+          jet+=(base+swell*flare)*(a-jet);
+          const sweep=Math.sin(2*Math.PI*(t*(50-7*far)+8*(1-Math.exp(-11*t))));
+          const core=(7.6*d+.204*sweep)*puff+1.55*(b-d)*rush+1.04*(jet-b)*flare;
+          const volume=level*Math.min(1,(.92-t)*8);
+          left[start+i]+=volume*(core+l*fizz);
+          right[start+i]+=volume*(core+r*fizz);
+        }
+      }
+      // The same stone resonance for all seven gates. The first six settle
+      // between rows. Only the last one can ring into the empty chamber.
+      function* gate(time,number){
+        const final=number===7,duration=final?2.45:1.08;
+        const start=Math.round(rate*time),offset=Math.round(rate*.54*number);
+        const cutoff=pole(155),scrape=pole(740),edge=pole(2550);
+        const pitch=final?464:464+(7-number)*12;
+        let air=0,mid=0,low=0,stone=0;
+        for(let i=0;i<rate*duration;i++){
+          if(i%8192===8191)yield;
+          const t=i/rate,n=input[offset+i];
+          air+=edge*(n-air);mid+=scrape*(air-mid);
+          low+=cutoff*(mid-low);stone+=cutoff*(low-stone);
+          const rise=Math.min(1,t/(final ? .16 : .088)),tail=Math.exp(-t*(final?1.68:4.85));
+          const ring=.21*Math.sin(t*pitch+2*Math.sin(t*5))+.076*Math.sin(t*pitch*1.5);
+          const weight=(12.8*stone+ring)*rise*rise*tail;
+          const hit=Math.min(1,t/.007)*(Math.exp(-t*29)+.37*Math.exp(-Math.abs(t-.056)*88));
+          const stop=(.97*mid+.13*(air-mid)+.28*Math.sin(t*pitch*1.88)+3.18*low)*hit;
+          const grind=(mid-low)*.34*rise*tail;
+          const sound=((final ? .84 : .76)*weight+(final ? .54 : .87)*stop+grind)*Math.min(1,(duration-t)*8);
+          left[start+i]+=sound;right[start+i]+=sound;
+        }
+      }
+      for(const [index,row] of fireRows.entries()){
+        yield* ignite(row.time,index);
+        if(row.gate)yield* gate(row.time+gateImpact,row.gate);
+      }
+      yield* gate(summitTime,7);
+      const a=Math.round(rate*.129),b=Math.round(rate*.193),wall=pole(890);
+      let l=0,r=0;
+      for(let i=0;i<clip.length;i++){
+        if(i%8192===8191)yield;
+        l+=wall*((right[i-a]||0)-l);
+        r+=wall*((left[i-b]||0)-r);
+        const fade=.93*Math.min(1,(clip.length-i)/(rate*.42));
+        left[i]=fade*Math.tanh(1.24*left[i]+.38*l);
+        right[i]=fade*Math.tanh(1.24*right[i]+.41*r);
+      }
+    }
+    function* makeSandstorm(clip,input,pole){
+      const {sampleRate:rate,length:count}=clip;
+      const low=pole(38),wind=pole(207),air=pole(3150),wash=pole(1020);
+      for(let k=0;k<2;k++){
+        const out=clip.getChannelData(k);
+        const offset=Math.floor(rate*(.44+2.37*k));
+        let a=0,b=0,c=0,d=0,e=0,f=0;
+        for(let i=0;i<count;i++){
+          if(i%8192===8191)yield;
+          const t=i/rate, n=input[i%input.length], sand=input[(i+offset)%input.length];
+          a+=wind*(n-a);b+=wind*(a-b);c+=low*(b-c);
+          // The low front is shared. Two soft high cuts shape the diffuse
+          // sand hiss, which swells with each gust as it crosses the valley.
+          d+=air*(sand-d);e+=air*(d-e);f+=wash*(e-f);
+          const x=t-k*.34;
+          const gust=.93*Math.exp(-((x-2.1)**2)*1.04)+.79*Math.exp(-((x-4.34)**2)*1.62)
+            +.43*Math.exp(-((x-5.68)**2)*2.3);
+          const rise=Math.min(1,t/1.64),tail=Math.min(1,(count-i)/(rate*2.7));
+          const swell=rise*tail*(.35+.65*gust);
+          const howl=(b-c)*(5.42+.57*Math.sin(3.4*t))+(f-b)*(.76+.15*Math.sin(x*3.72));
+          out[i]=.89*Math.tanh(swell*(howl+(e-f)*(.095+.165*gust)));
+        }
+      }
+    }
+  }
+
+  function stopWeather(){
+    if(!weatherVoice)return;
+    const {source,gain}=weatherVoice,now=ctx.currentTime;
+    gain.gain.setTargetAtTime(.00001,now,.012);
+    source.stop(now+.065);
+    weatherVoice=null;
+  }
+  function weather(event,width){
+    if(event.sounded)return;
+    const cue=event.id!==11?event.id:event.pondOnly?'pondWake':event.target===0?'pondClose':11;
+    const clip=weatherClips.get(cue);
+    if(!clip)return;
+    event.sounded=true;
+    stopWeather();
+    const freePitch=event.id===4||event.id===8;
+    const source=ctx.createBufferSource(),gain=ctx.createGain(),pan=ctx.createStereoPanner?.();
+    source.buffer=clip;
+    source.playbackRate.value=freePitch ? .98+.04*Math.random() : 1;
+    gain.gain.value=event.id===11?(event.pondOnly?1.7:1.16):.96;
+    source.connect(gain);
+    if(pan){
+      pan.pan.value=(event.id===7||event.id===11||event.id===12)?0:Math.max(-.42,Math.min(.42,event.x*2/width-1));
+      gain.connect(pan).connect(effects());
+    }else gain.connect(effects());
+    weatherVoice={id:event.id,source,gain,pan};
+    source.onended=()=>{
+      source.disconnect();gain.disconnect();pan?.disconnect();
+      if(weatherVoice?.source===source)weatherVoice=null;
+    };
+    const elapsed=Math.max(0,(performance.now()-event.start)/1000);
+    const delay=event.id===4?event.impact+.08:0;
+    source.start(ctx.currentTime+Math.max(0,delay-elapsed),Math.max(0,elapsed-delay));
+  }
+  let ensemble;
+  function stopShore(){
+    if(!ensemble)return;
+    for(const obj of ensemble.voices)obj?.stop();
+    ensemble=null;
+  }
+  function shore(event){
+    const {id,age,dx,raising}=event;
+    if(ensemble?.event!==event){
+      if(event.sounded)return;
+      stopShore();
+      ensemble={event,started:new Set(),voices:[]};
+      event.sounded=true;
+    }
+    const group=ensemble,now=ctx.currentTime,turn=atlasField.turn();
+    // Late decodes join at elapsed time, never re-trigger a missed impact.
+    for(let i=0;i<atlasShore.count(id);i++){
+      const obj=group.voices[i];
+      if(obj){obj.move(age,now,turn,dx);continue;}
+      if(group.started.has(i))continue;
+      const data=realmClips.get(id)?.[i];
+      if(!data||age>=data.duration)continue;
+      group.started.add(i);
+      group.voices[i]=atlasShore.voice(ctx,effects(),data,id,i,age,now,turn,dx,raising,()=>{
+        group.voices[i]=null;
+      });
+    }
+  }
+  function detail(event,width,letBellRing=false) {
+    const audible=ctx&&on&&!quiet&&!reduced&&!document.hidden&&preference();
+    if (!event || !audible) {
+      if(event)event.sounded=true;
+      stopShore();
+      if(!(letBellRing&&audible&&weatherVoice?.id===9))stopWeather();
+      if (accent) {
+        const {source,level}=accent, now=ctx.currentTime;
+        level.gain.cancelScheduledValues(now);
+        level.gain.setTargetAtTime(.00001,now,.012);
+        source.stop(now+.075);
+        accent=null;
+      }
+      return;
+    }
+    if (ctx.state!=='running') { wakeAudio(); return; }
+    const {id,x,dx,dy,age,power}=event;
+    if(!event.sounded&&warmJob?.id!==id)prepareScene();
+    if(atlasShore.count(id))return shore(event);
+    if(ensemble)stopShore();
+    weather(event,width);
+    // The bell has its own decay and reflections. No additional noise bed.
+    if(id===9||id===11||id===12)return;
+    if(id===1||id===6){
+      weatherVoice?.pan?.pan.setTargetAtTime(.4*dx,ctx.currentTime,.105);
+      // These renders already include their full ambience and stereo motion.
+      return;
+    }
+    const [hz,q,volume]=acoustics[id];
+    const now=ctx.currentTime;
+    if (!accent) {
+      const source=ctx.createBufferSource(),filter=ctx.createBiquadFilter(),level=ctx.createGain();
+      const pan=ctx.createStereoPanner?.();
+      filter.type='bandpass';
+      filter.Q.value=q;
+      filter.frequency.value=hz;
+      source.buffer=noise;
+      source.loop=true;
+      level.gain.value=.00001;
+      source.connect(filter).connect(level);
+      if (pan) level.connect(pan).connect(effects());
+      else level.connect(effects());
+      source.onended=()=>{ source.disconnect(); filter.disconnect(); level.disconnect(); pan?.disconnect(); };
+      source.start(now,id*.45);
+      accent={source,filter,level,pan};
+    }
+    const gust=id===8?.78+.17*Math.sin(2.45*age)+.24*Math.abs(dx):.67+.33*Math.exp(-age*2.7)+.2*Math.abs(dx);
+    if(id===8)weatherVoice?.pan?.pan.setTargetAtTime(.47*dx,now,.115);
+    accent.pan?.pan.setTargetAtTime(Math.max(-.94,Math.min(.94,x*2/width-1)),now,.045);
+    accent.filter.frequency.setTargetAtTime(hz*(1-.28*dy+.19*dx),now,.054);
+    accent.level.gain.setTargetAtTime(Math.max(.00001,volume*power*gust),now,.034);
   }
   function drag(x,y,coast=false) {
     if (!on || !ctx || quiet || current || scoreId || document.hidden || reduced || !preference()) return;
@@ -1332,7 +2062,7 @@ const atlasSound = (() => {
     }
     else restoreAudio();
   });
-  window.addEventListener('pagehide',() => {stopRotation();ctx?.suspend().catch(()=>{});});
+  window.addEventListener('pagehide',() => {clearCues();releasePreparation();ctx?.suspend().catch(()=>{});});
   window.addEventListener('pageshow',restoreAudio);
   window.addEventListener('online',restoreAudio);
   function unlock() {
@@ -1343,5 +2073,5 @@ const atlasSound = (() => {
   }
   document.addEventListener('pointerup',unlock,true);
   document.addEventListener('keydown',unlock,true);
-  return { enable, beginTitle, enter, drawMeter, fly, cue, dive, arrive, travel, motion, drag, ambience, labels, camera:atlasField.camera, hush(value) { quiet = value;player?.hush?.(value);volume(); } };
+  return { enable, beginTitle, enter, drawMeter, fly, cue, dive, arrive, travel, motion, detail, drag, ambience, labels, camera:atlasField.camera, hush(value) { quiet = value;if(value)detail(null);player?.hush?.(value);volume(); } };
 })();

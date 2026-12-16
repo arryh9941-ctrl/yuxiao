@@ -2,7 +2,7 @@
 <html lang="zh-CN" data-edition="official" data-mobile="true" data-audio="mobile">
 <head>
   <link rel="preload" href="atlas/AtlasSong.ttf" as="font" type="font/ttf" crossorigin>
-  <script defer src="atlas/immersion.js"></script>
+  <script defer src="atlas/immersion.js?v=e66af1648f8a"></script>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
   <meta name="theme-color" content="#0a191b">
@@ -19,9 +19,11 @@
   <script defer src="atlas/trail.js"></script>
   <link rel="stylesheet" href="atlas/exhibition.css">
   <link rel="preload" as="script" href="atlas/compact.js" fetchpriority="high">
-  <script defer src="atlas/planet.js"></script>
-  <script defer src="atlas/sound.js"></script>
-  <script defer src="atlas/atlas.js"></script>
+  <link rel="stylesheet" href="atlas/discovery.css?v=9b297d0293f7">
+  <script defer src="atlas/discovery.js?v=89d358807f42"></script>
+  <script defer src="atlas/planet.js?v=ec95cd3962f8"></script>
+  <script defer src="atlas/sound.js?v=69f7369fdac2"></script>
+  <script defer src="atlas/atlas.js?v=5eb6717d7cb4"></script>
   <meta name="format-detection" content="telephone=no">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="mobile-web-app-capable" content="yes">
@@ -78,6 +80,11 @@
     <div class="shade"></div>
     <canvas id="journey" aria-hidden="true"></canvas>
     <div id="pins" role="group" data-label="作品位置|Artwork locations" inert></div>
+    <button id="discovery" hidden aria-keyshortcuts="Enter Space ArrowUp ArrowRight ArrowDown ArrowLeft">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><use href="#spark" width="24" height="24"/></svg>
+      <span aria-hidden="true"></span>
+    </button>
+    <canvas id="forecast" width="320" height="230" hidden aria-hidden="true"></canvas>
     <button id="landmark" hidden aria-controls="detail" aria-expanded="false" aria-keyshortcuts="I">
       <span data-zh="查看作品资料" data-en="View details"></span>
     </button>

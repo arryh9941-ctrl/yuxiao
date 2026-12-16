@@ -136,13 +136,13 @@ window.Immersion=(()=>{
       stats.failed++;reset();worker?.terminate();worker=null;disabled=true;
     }
     function receive(e) {
-      const {id,seq,v,i,outline}=e.data;
+      const {id,seq,v,i,outline,bounds,walkways}=e.data;
       busy=false;
       if(gl.isContextLost())return;
       if(seq!==token||id!==wanted){dispatch();return;}
       clearTimeout(timer);
       if(cache.has(String(id)))return;
-      if(!v||!i||!outline)return fail();
+      if(!v||!i||!outline||!bounds||!walkways)return fail();
       stats.built++;
       const vao=gl.createVertexArray(),vbo=gl.createBuffer(),ibo=gl.createBuffer();
       gl.bindVertexArray(vao);
@@ -171,7 +171,7 @@ window.Immersion=(()=>{
         if(blocks.length){requestAnimationFrame(copy);return;}
         const paint=palette(id).flatMap(rgb=>[rgb>>16,rgb>>8&255,rgb&255].map(x=>x/255));
         profiles.set(String(id),outline);
-        cache.set(String(id),{...job,count:i.length,paint});
+        cache.set(String(id),{...job,count:i.length,paint,hit:{key:String(id),v,i,bounds,walkways}});
         job=null;stats.uploaded++;prune(String(id));
       }
       requestAnimationFrame(copy);
@@ -179,7 +179,7 @@ window.Immersion=(()=>{
     function boot(){
       if(worker||disabled)return;
       try{
-        worker=new Worker('atlas/mesh-worker.js');
+        worker=new Worker('atlas/mesh-worker.js?v=0273ec6e5727');
         worker.onmessage=receive;
         worker.onerror=()=>fail();
       }catch{fail();}
