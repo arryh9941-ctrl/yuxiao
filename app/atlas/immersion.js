@@ -119,10 +119,11 @@ window.Immersion=(()=>{
     function dispose(m){
       gl.deleteBuffer(m.vbo);gl.deleteBuffer(m.ibo);gl.deleteVertexArray(m.vao);
     }
-    function prune(keep) {
+    function prune(keep,visible=gl.canvas.dataset.landmark) {
+      const overlap=visible && keep && visible!==keep;
       let size=0,resident=0;
       for(const [key,m] of [...cache].reverse()) {
-        if(key!==keep && (resident>=(low?1:2) || size+m.bytes>budget)) {
+        if(key!==keep && key!==visible && (overlap || resident>=(low?1:2) || size+m.bytes>budget)) {
           dispose(m);cache.delete(key);
         } else {size+=m.bytes;resident++;}
       }

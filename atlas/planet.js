@@ -4073,7 +4073,7 @@ const AtlasLandmarks = (() => {
         if(u.storm)gl.uniform2f(u.storm,0,0);
         if(u.sandWind)gl.uniform4f(u.sandWind,0,0,0,0);
         picking=null;
-        if(cache.size>1)staging.prune('');
+        if(cache.size>1)staging.prune(String(requested??''),'');
         if(gl.canvas.dataset.landmark){
           delete gl.canvas.dataset.landmark;delete gl.canvas.dataset.triangles;
         }
