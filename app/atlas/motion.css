@@ -6,3 +6,13 @@
 #viewer.resting .motion-bar {opacity:0;pointer-events:none}
 #photo {position:relative;overflow:hidden}
 @media (max-height:540px) and (min-width:540px) {.motion-bar{left:calc(12px + var(--in-left,0px));transform:none;bottom:calc(10px + var(--in-bottom,0px))}}
+
+#viewer .live-film {z-index:1;pointer-events:none;object-position:center}
+#viewer .live-art.motion-bar {padding:3px;gap:2px;background:rgba(10,19,24,.83);border:1px solid #eedbb755;z-index:6;box-shadow:0 2px 8px #0002}
+#viewer .live-art.motion-bar button {padding:8px 17px;min-height:36px;min-width:64px;touch-action:manipulation;color:#e7e9e8;font:500 13px/1.2 system-ui;letter-spacing:.06em}
+#viewer .live-art button[aria-pressed=true] {background:#edddbe;color:#1b2022}
+#viewer .live-art button:focus-visible {outline:2px solid #fff;outline-offset:2px}
+#viewer .live-art span {font-size:12px;padding:0 9px;color:#f3d6ac}
+#viewer.resting .live-art {pointer-events:none}
+@media (pointer:coarse) {#viewer .live-art.motion-bar button {min-height:42px}}
+@media (max-height:540px) and (min-width:541px) {#viewer .live-art.motion-bar button {min-height:36px;min-width:56px;padding:8px 11px}}
