@@ -41,7 +41,7 @@
     drawLang=en();
     rows.length=0;
     button.querySelector('span').textContent=t('资源管理','Downloads');
-    dialog.innerHTML='<section id="yx-pane"><header><div class="yx-over">YUXIAO &nbsp; / &nbsp; 2.6.0</div>'+
+    dialog.innerHTML='<section id="yx-pane"><header><div class="yx-over">YUXIAO &nbsp; / &nbsp; 2.6.1</div>'+
       '<h2 id="yx-title"></h2><button type="button" id="yx-close" data-op="close" aria-label="'+t('关闭','Close')+'"><svg viewBox="0 0 24 24"><path d="m6 6 12 12M18 6 6 18"/></svg></button></header>'+
       '<div class="yx-body"><p id="yx-hint"></p><div class="yx-stats">'+
       '<div><span>'+t('还需下载','Remaining')+'</span><strong id="yx-missing">—</strong></div>'+
@@ -116,7 +116,8 @@
     $('continue').hidden=!welcome;
     $('hint').textContent=welcome?t('保存全部高清影像、动态作品、场景和音乐，随时离线欣赏。也可先进入展馆，按需加载。','Save the full collection for offline viewing or enter now and load as you go.'):
       t('大文件仅在 Wi-Fi 下下载。已保存的作品可离线欣赏。','Large downloads use Wi-Fi only. Saved works are available offline.');
-    $('network').textContent=s.wifi?t('已连接  ·  可下载','Online  ·  Ready'):
+    $('network').textContent=s.embedded&&!bytes?t('已内置全部高清资源，可离线欣赏','Full collection included for offline viewing'):
+      s.wifi?t('已连接  ·  可下载','Online  ·  Ready'):
       s.unknown?t('浏览器无法识别网络类型。请先确认已使用 Wi-Fi。','Your network is unknown. Confirm Wi-Fi before downloading.'):
       t('仅使用本地资源  ·  等待 Wi-Fi','Local files only  ·  Waiting for Wi-Fi');
     $('wifi').hidden=!s.unknown||s.wifi;
@@ -132,7 +133,8 @@
     $('pause').hidden=$('cancel').hidden=!task;
     $('pause').textContent=s.state==='busy'?t('暂停下载','Pause'):t('继续下载','Resume');
     $('limit').value=String(s.limit??500000000);
-    $('protected').textContent=t('离线保留 ','Pinned ')+mb(s.pinned||0)+t('，独立于自动缓存。清理缓存会保留这些文件和个人设置。','. Cache limits and clearing do not affect pinned files or preferences.');
+    $('protected').textContent=s.embedded?t('安装包内置的资源始终可用，清理缓存和取消保留只影响后续下载。','Bundled files stay available. Clearing and unpinning apply to later downloads only.'):
+      t('离线保留 ','Pinned ')+mb(s.pinned||0)+t('，独立于自动缓存。清理缓存会保留这些文件和个人设置。','. Cache limits and clearing do not affect pinned files or preferences.');
     $('feedback').textContent=toast;$('feedback').hidden=!toast;
     $('diag').textContent=t('内容版本 ','Revision ')+(s.revision||'—')+'\n'+(s.diag||t('暂无下载记录','No transfers yet'));
     for(const {files,item,info,glyph} of rows){
@@ -196,7 +198,7 @@
       if(document.body.classList.contains('loading')&&performance.now()<8000)return setTimeout(welcomeWhenReady,120);
       if(!document.querySelector('dialog[open]'))show(true);
     };
-    setTimeout(welcomeWhenReady,250);
+    setTimeout(()=>{if(api.status().embedded)seen();else welcomeWhenReady();},250);
   }
 })();
 

@@ -2,7 +2,7 @@
 
 // The installer pins the browser runtime. Updates may replace catalog data and
 // named media only. Neither the manifest nor its scene records are evaluated.
-const config = {"files":{"atlas/AtlasSong.ttf":"fffa2154d62c7129d9f7b8a5f2f907595843c3128898100982cac974a050f8d0","atlas/CormorantGaramond.ttf":"7258bf47ec3328c83682a4f85eac94468c900152835a6ab133845524412ddf60","atlas/amber.js":"eccfd4550faed5b53d5a1701e3136b6976e318c4a5f211663a18cc9f1fbb9efb","atlas/atlas-song-OFL.txt":"f0127fd855c62d5a23cfa588bfa5491041a7003b9c51e89cd5f29b967f7003fc","atlas/atlas.css":"1d74522e9b89836669cfbfcfea11adf012b7d92974baa2336b8c09bc00c4a8ad","atlas/atlas.js":"35df4f105fc6c264176378e5cc35130f324672650ff96a1c522912fafdfd3f6b","atlas/blue.js":"06df3e5004df384e1146039d2c0acaab335fabee1dc09317567db79adb9fe210","atlas/compact.js":"314772c87b0ed4be912224e4fcf44b8288add61b66e074bd5ef5cb759fdc14c1","atlas/cormorantgaramond-OFL.txt":"6f5a41d57400577a50aae88475b11f292f3d7de78ee7d5113c69577331d8ad31","atlas/credits.html":"3b5bad9490df7302f95f8a50a8b25dbfa302c0770ed0ee4e2c52cc8614752054","atlas/cues-travel.js":"214c63a33c656bc6182dce26ca82957d6610c9f318ffe54c540ba4b1aa5fb15f","atlas/cues-ui.js":"c295d0e184f75e7c6c5699fd69af23c2498a6945e9664e3cf80a20f808b7f427","atlas/cues.js":"4f76d733965d23f1350d55c86d1b975bdfe2fa701a0969bca51198008021da09","atlas/discovery.css":"9b297d0293f7ef3999c97cee2f5352851b40c631fa3ea329d12d670a08980e26","atlas/discovery.js":"89d358807f4209ee147db2e504b9594d2b70e64386e88e13d3ea479454fcfffc","atlas/exhibition.css":"a5e77984a4e74ba28364703f562052c6ea8af800d31c390d1ebd29981777d8bc","atlas/grey.js":"bf1bdb5dcf7b3710766139e0a2182972c60962b2c05c7b386547a966b5835136","atlas/immersion.js":"bf4ecc94fc9fcd42e789d68bc35f5dbfee1146c91348e2a5ed10c6f874a56a3a","atlas/mesh-worker.js":"0273ec6e5727e8f61d9fa97d6e778ead10bf18b19c648d61f4db972b1923f149","atlas/mineral.js":"428fd1fda49789b5c90515f236b003004c4f57283009e6aa50a6c0dc9de0b1a5","atlas/motion.css":"2404b81c6cf408c1de4209140905fdd3a5442d32dfda918a817def4f875fe2e9","atlas/motion.js":"6699e977edce1afa66220e246df88f97c25c8c9af2aacdd90c775a32032bea9d","atlas/orbit.mp3":"ead0054ca9cf60f1891f86a83fa741143abe44d1e1e554ff31b2bb32947bf722","atlas/paper.js":"ef0d9a40bedd49cb7cecb8164adbebed5632b21d7882c2a7328b9c207ec51c1d","atlas/planet.js":"c673e874c3392643dbcf6da0ab213c6dcc3d1ea736f6cce0b003f129b28abe48","atlas/realm-10.js":"92f2221d853ace3eab680ce2050c04f8615c83cfaee72c3c52852cae61c4a50f","atlas/realm-13.js":"917242067bbe989893bf6c32690f76afe8ac84124f68195f6f8aab2377cf0999","atlas/realm-5.js":"ca24eafe720a94b3e06b0d22afc6773eb6cae2b8e73dbbdbb82fbf53e72bd131","atlas/sound.css":"c8a6d37cdb55d0fc79d40de53a15fd02f4d4f6b8a22ac9078637930ceacae234","atlas/sound.js":"0d01d8e6c65ab1460d9fd3262468bb76bf533e33e70abb10d7973c285f79cbae","atlas/trail.js":"a3c9bd4c328d43943c317084bdf27f92f563f50ef6f7192c700499d566419d8e","atlas/works.js":"665de31a2caa345ab08cdeb2c05f1322e47e9f3fc6c9c1d4f9d409c7015abfd8","atlas/world.js":"c3e4ddcb967a2a7f2b8c5e5e99d5e8f0abfd735312f0f135a850f1b1f9d0aa89","gallery.js":"13d627ee07abf79c4e4e2b3f3b517c1392684e752519483b9a241385d36531b7","images/atlas-mark.png":"df5f1fc970e6fbdc82deac26b3fd8c653192079283024ee53cb8a21eba504263","images/icon-192.png":"cea931eb0ad9b15ccd339da0acd2303de7fed4971be94bc8d16790409f178dc3","images/icon-512.png":"4461f476ce65701dd176e94e06bdc2ec69abe8a090e830f7ddeb4d3bfe77e60a","images/lumen.png":"95abe36d36abcc1be79c23d7cf27261db2e9b62d5b5985df7d508484d4ff8149","images/touch-icon.png":"054ca2856ce86ca5417aedc1ecbe3eee58903c6b09c4009437e95171a99cce35","manifest.webmanifest":"5d15912dec2ba9588e6182d694104d96224d8830491ef0ac8f1317a4ceeecac6","phone.css":"d77b09c88dd8c9924b3f98e285bf41e7497ca86a51ae41ac85c149823fbc1fba","style.css":"39ac565cc323cc73123b682906f7512b0f2df701f27d19653a170b832e6985ce","atlas/fx-1.json":"46b5ce0373e130f5a443c4ac1cfea9ecdceee18c31d43fb2c4afeb9421b620c0","atlas/fx-4.json":"42e1405a26d240496affe082f2a195e9dc054b798c39326b53c431a9bb6fe22a","atlas/fx-5.json":"acdbc27a88a3434b824038006328002eb046ae2fdec80001876c929b304d2169","atlas/fx-6.json":"478bbfc14268549ab9b17544a125987ef4dbe2da38de497fc5bec64340e23030","atlas/fx-7.json":"876d50ddc6515a1d0b83a196483784fcba81b54be46fc7ab8e31304bcbd36621","atlas/fx-8.json":"5f6e15a73fa93a6ee1c33d027f5a87cb5c18378cd8811b5f4830fb73ccb83375","atlas/fx-9.json":"6206266c4b86ff0696c1ce832ecd3d77273c6348d5bbe91a72b23cdfb39ddd67","atlas/fx-10.json":"30d3eb788b178620aa164cea5b3f942addc179676b39344e0851d91c6fde0041","atlas/fx-11.json":"e6461b23c8d9481039dbf9761ac80d9b170ea52bd0ff923cbd2f5067ea024bc0","atlas/fx-ui.json":"54a29f014ec036a36113084535e739dd54490913876ef30466ac11d6811a00a1","atlas/fx-flight.json":"ab43fe0a8beffcd472156a66aee5f486418066eacb5f6e98f202b3374a862811","atlas/scene-worker.js":"c5708ab62bc4178a6cda131e4572f9fe4159ddcd63a338ecb028c6da5155e7e2","runtime.js":"89ef860147320a2963b53d58a446e7b734e34e942f7d7523592ee3c61b5a02ed","packs.js":"65aa573e574d58a8fabc18892ca0234c6cd0f3058449e9ab1377503852e86ee0","packs.css":"36f2d735cb979a900758aed243ca3005242403725156a295fa3501877a0f337c","atlas/entry.js":"111c73f6464d92e37bf90f88fdca4436c762208cf7137c0c5788e0defa8803ec","index.html":"37db305e4e964457285f09ccd60c36169520e984bddef91b1340d1cc3fb9495e","portfolio.html":"2c758f03c5b60e5d6c81867d140fc52f2a7a376d713bde7ce07192b4ef5178d3","bridge.js":"1ee9c7c633a8d47c2799bb18bf888738543b30c1d520b43ee61744c44c133704"},"sizes":{"atlas/AtlasSong.ttf":243012,"atlas/CormorantGaramond.ttf":195256,"atlas/amber.js":369810,"atlas/atlas-song-OFL.txt":4499,"atlas/atlas.css":46124,"atlas/atlas.js":109699,"atlas/blue.js":519701,"atlas/compact.js":1248857,"atlas/cormorantgaramond-OFL.txt":4386,"atlas/credits.html":10066,"atlas/cues-travel.js":6907087,"atlas/cues-ui.js":1894702,"atlas/cues.js":1896557,"atlas/discovery.css":5039,"atlas/discovery.js":15113,"atlas/exhibition.css":7635,"atlas/grey.js":387761,"atlas/immersion.js":10776,"atlas/mesh-worker.js":112016,"atlas/mineral.js":1556814,"atlas/motion.css":1863,"atlas/motion.js":20495,"atlas/orbit.mp3":3841964,"atlas/paper.js":13031,"atlas/planet.js":344972,"atlas/realm-10.js":540581,"atlas/realm-13.js":901541,"atlas/realm-5.js":1057258,"atlas/sound.css":2887,"atlas/sound.js":90363,"atlas/trail.js":4401,"atlas/works.js":40,"atlas/world.js":3166003,"gallery.js":20431,"images/atlas-mark.png":30644,"images/icon-192.png":5509,"images/icon-512.png":14411,"images/lumen.png":31239,"images/touch-icon.png":5113,"manifest.webmanifest":343,"phone.css":55486,"style.css":42038,"atlas/fx-1.json":155793,"atlas/fx-4.json":126097,"atlas/fx-5.json":139409,"atlas/fx-6.json":147601,"atlas/fx-7.json":155793,"atlas/fx-8.json":142481,"atlas/fx-9.json":175249,"atlas/fx-10.json":158867,"atlas/fx-11.json":143507,"atlas/fx-ui.json":277979,"atlas/fx-flight.json":273760,"atlas/scene-worker.js":112258,"runtime.js":23014,"packs.js":13743,"packs.css":6427,"atlas/entry.js":523151,"index.html":152079,"portfolio.html":9174,"bridge.js":4365},"key":"MIIBojANBgkqhkiG9w0BAQEFAAOCAY8AMIIBigKCAYEAo5BMUdMWr30BKIa9qNzIVenN6ebv4a45KTOjR7NPPq0UlfuW13WNu9/r5VkMWDtZOGgyB78wNFt8xMtd0apfz+jkCu6bzlJ9COi1KzoC3E1OwPhGaOUnj7Sh4pmBOd29fxMKyg5QU/Eb/9CZxbAQ+4Z++vHSLomKdBXZ0wIHQm5plD1rknnmzsu3glPyKx4eBDVaSaqN7EQSwzFdL51V0DUz222zNpC18/QjvFNYqcciI6L7O/KmRfkdSVVHY+vYfIqOTbZ8yoym4X/6smnH6Wnet6ex13vtR7OLQ5UXkMwPGEt++OpnBNgzrR3vJNIuHLBZB7dtu+Zshkx+RuFbUtjo8hmP2Oa701JmtmBJATCrvr35Re3a7lc62js/bo6U1bOmPGve2yWzFcACuLoJ9E/eboEHDdFCINi51YK7IbwRqYuJTLIe/pewWPmuegAaS/fDGWK80fC0r+6Cy5JZwjP1Zw3E0wp073f5WXrouQpHtgoxUzis7TcJaUy3E2irAgMBAAE=","version":"e2e6cda12b2037566468"};
+const config = {"files":{"atlas/AtlasSong.ttf":"fffa2154d62c7129d9f7b8a5f2f907595843c3128898100982cac974a050f8d0","atlas/CormorantGaramond.ttf":"7258bf47ec3328c83682a4f85eac94468c900152835a6ab133845524412ddf60","atlas/amber.js":"eccfd4550faed5b53d5a1701e3136b6976e318c4a5f211663a18cc9f1fbb9efb","atlas/atlas-song-OFL.txt":"f0127fd855c62d5a23cfa588bfa5491041a7003b9c51e89cd5f29b967f7003fc","atlas/atlas.css":"1d74522e9b89836669cfbfcfea11adf012b7d92974baa2336b8c09bc00c4a8ad","atlas/atlas.js":"35df4f105fc6c264176378e5cc35130f324672650ff96a1c522912fafdfd3f6b","atlas/blue.js":"06df3e5004df384e1146039d2c0acaab335fabee1dc09317567db79adb9fe210","atlas/compact.js":"314772c87b0ed4be912224e4fcf44b8288add61b66e074bd5ef5cb759fdc14c1","atlas/cormorantgaramond-OFL.txt":"6f5a41d57400577a50aae88475b11f292f3d7de78ee7d5113c69577331d8ad31","atlas/credits.html":"3b5bad9490df7302f95f8a50a8b25dbfa302c0770ed0ee4e2c52cc8614752054","atlas/cues-travel.js":"214c63a33c656bc6182dce26ca82957d6610c9f318ffe54c540ba4b1aa5fb15f","atlas/cues-ui.js":"c295d0e184f75e7c6c5699fd69af23c2498a6945e9664e3cf80a20f808b7f427","atlas/cues.js":"4f76d733965d23f1350d55c86d1b975bdfe2fa701a0969bca51198008021da09","atlas/discovery.css":"9b297d0293f7ef3999c97cee2f5352851b40c631fa3ea329d12d670a08980e26","atlas/discovery.js":"89d358807f4209ee147db2e504b9594d2b70e64386e88e13d3ea479454fcfffc","atlas/exhibition.css":"a5e77984a4e74ba28364703f562052c6ea8af800d31c390d1ebd29981777d8bc","atlas/grey.js":"bf1bdb5dcf7b3710766139e0a2182972c60962b2c05c7b386547a966b5835136","atlas/immersion.js":"bf4ecc94fc9fcd42e789d68bc35f5dbfee1146c91348e2a5ed10c6f874a56a3a","atlas/mesh-worker.js":"0273ec6e5727e8f61d9fa97d6e778ead10bf18b19c648d61f4db972b1923f149","atlas/mineral.js":"428fd1fda49789b5c90515f236b003004c4f57283009e6aa50a6c0dc9de0b1a5","atlas/motion.css":"2404b81c6cf408c1de4209140905fdd3a5442d32dfda918a817def4f875fe2e9","atlas/motion.js":"6699e977edce1afa66220e246df88f97c25c8c9af2aacdd90c775a32032bea9d","atlas/orbit.mp3":"ead0054ca9cf60f1891f86a83fa741143abe44d1e1e554ff31b2bb32947bf722","atlas/paper.js":"ef0d9a40bedd49cb7cecb8164adbebed5632b21d7882c2a7328b9c207ec51c1d","atlas/planet.js":"c673e874c3392643dbcf6da0ab213c6dcc3d1ea736f6cce0b003f129b28abe48","atlas/realm-10.js":"92f2221d853ace3eab680ce2050c04f8615c83cfaee72c3c52852cae61c4a50f","atlas/realm-13.js":"917242067bbe989893bf6c32690f76afe8ac84124f68195f6f8aab2377cf0999","atlas/realm-5.js":"ca24eafe720a94b3e06b0d22afc6773eb6cae2b8e73dbbdbb82fbf53e72bd131","atlas/sound.css":"c8a6d37cdb55d0fc79d40de53a15fd02f4d4f6b8a22ac9078637930ceacae234","atlas/sound.js":"0d01d8e6c65ab1460d9fd3262468bb76bf533e33e70abb10d7973c285f79cbae","atlas/trail.js":"a3c9bd4c328d43943c317084bdf27f92f563f50ef6f7192c700499d566419d8e","atlas/works.js":"665de31a2caa345ab08cdeb2c05f1322e47e9f3fc6c9c1d4f9d409c7015abfd8","atlas/world.js":"c3e4ddcb967a2a7f2b8c5e5e99d5e8f0abfd735312f0f135a850f1b1f9d0aa89","gallery.js":"13d627ee07abf79c4e4e2b3f3b517c1392684e752519483b9a241385d36531b7","images/atlas-mark.png":"df5f1fc970e6fbdc82deac26b3fd8c653192079283024ee53cb8a21eba504263","images/icon-192.png":"cea931eb0ad9b15ccd339da0acd2303de7fed4971be94bc8d16790409f178dc3","images/icon-512.png":"4461f476ce65701dd176e94e06bdc2ec69abe8a090e830f7ddeb4d3bfe77e60a","images/lumen.png":"95abe36d36abcc1be79c23d7cf27261db2e9b62d5b5985df7d508484d4ff8149","images/touch-icon.png":"054ca2856ce86ca5417aedc1ecbe3eee58903c6b09c4009437e95171a99cce35","manifest.webmanifest":"5d15912dec2ba9588e6182d694104d96224d8830491ef0ac8f1317a4ceeecac6","phone.css":"d77b09c88dd8c9924b3f98e285bf41e7497ca86a51ae41ac85c149823fbc1fba","style.css":"39ac565cc323cc73123b682906f7512b0f2df701f27d19653a170b832e6985ce","atlas/fx-1.json":"46b5ce0373e130f5a443c4ac1cfea9ecdceee18c31d43fb2c4afeb9421b620c0","atlas/fx-4.json":"42e1405a26d240496affe082f2a195e9dc054b798c39326b53c431a9bb6fe22a","atlas/fx-5.json":"acdbc27a88a3434b824038006328002eb046ae2fdec80001876c929b304d2169","atlas/fx-6.json":"478bbfc14268549ab9b17544a125987ef4dbe2da38de497fc5bec64340e23030","atlas/fx-7.json":"876d50ddc6515a1d0b83a196483784fcba81b54be46fc7ab8e31304bcbd36621","atlas/fx-8.json":"5f6e15a73fa93a6ee1c33d027f5a87cb5c18378cd8811b5f4830fb73ccb83375","atlas/fx-9.json":"6206266c4b86ff0696c1ce832ecd3d77273c6348d5bbe91a72b23cdfb39ddd67","atlas/fx-10.json":"30d3eb788b178620aa164cea5b3f942addc179676b39344e0851d91c6fde0041","atlas/fx-11.json":"e6461b23c8d9481039dbf9761ac80d9b170ea52bd0ff923cbd2f5067ea024bc0","atlas/fx-ui.json":"54a29f014ec036a36113084535e739dd54490913876ef30466ac11d6811a00a1","atlas/fx-flight.json":"ab43fe0a8beffcd472156a66aee5f486418066eacb5f6e98f202b3374a862811","atlas/scene-worker.js":"c5708ab62bc4178a6cda131e4572f9fe4159ddcd63a338ecb028c6da5155e7e2","runtime.js":"89ef860147320a2963b53d58a446e7b734e34e942f7d7523592ee3c61b5a02ed","packs.js":"95a26b9e818b17fab6b713de195d355f1bd4bc992a7d80f490261016b575dbd7","packs.css":"36f2d735cb979a900758aed243ca3005242403725156a295fa3501877a0f337c","atlas/entry.js":"111c73f6464d92e37bf90f88fdca4436c762208cf7137c0c5788e0defa8803ec","index.html":"37db305e4e964457285f09ccd60c36169520e984bddef91b1340d1cc3fb9495e","portfolio.html":"2c758f03c5b60e5d6c81867d140fc52f2a7a376d713bde7ce07192b4ef5178d3","bridge.js":"1ee9c7c633a8d47c2799bb18bf888738543b30c1d520b43ee61744c44c133704"},"sizes":{"atlas/AtlasSong.ttf":243012,"atlas/CormorantGaramond.ttf":195256,"atlas/amber.js":369810,"atlas/atlas-song-OFL.txt":4499,"atlas/atlas.css":46124,"atlas/atlas.js":109699,"atlas/blue.js":519701,"atlas/compact.js":1248857,"atlas/cormorantgaramond-OFL.txt":4386,"atlas/credits.html":10066,"atlas/cues-travel.js":6907087,"atlas/cues-ui.js":1894702,"atlas/cues.js":1896557,"atlas/discovery.css":5039,"atlas/discovery.js":15113,"atlas/exhibition.css":7635,"atlas/grey.js":387761,"atlas/immersion.js":10776,"atlas/mesh-worker.js":112016,"atlas/mineral.js":1556814,"atlas/motion.css":1863,"atlas/motion.js":20495,"atlas/orbit.mp3":3841964,"atlas/paper.js":13031,"atlas/planet.js":344972,"atlas/realm-10.js":540581,"atlas/realm-13.js":901541,"atlas/realm-5.js":1057258,"atlas/sound.css":2887,"atlas/sound.js":90363,"atlas/trail.js":4401,"atlas/works.js":40,"atlas/world.js":3166003,"gallery.js":20431,"images/atlas-mark.png":30644,"images/icon-192.png":5509,"images/icon-512.png":14411,"images/lumen.png":31239,"images/touch-icon.png":5113,"manifest.webmanifest":343,"phone.css":55486,"style.css":42038,"atlas/fx-1.json":155793,"atlas/fx-4.json":126097,"atlas/fx-5.json":139409,"atlas/fx-6.json":147601,"atlas/fx-7.json":155793,"atlas/fx-8.json":142481,"atlas/fx-9.json":175249,"atlas/fx-10.json":158867,"atlas/fx-11.json":143507,"atlas/fx-ui.json":277979,"atlas/fx-flight.json":273760,"atlas/scene-worker.js":112258,"runtime.js":23014,"packs.js":14115,"packs.css":6427,"atlas/entry.js":523151,"index.html":152079,"portfolio.html":9174,"bridge.js":4365},"key":"MIIBojANBgkqhkiG9w0BAQEFAAOCAY8AMIIBigKCAYEAo5BMUdMWr30BKIa9qNzIVenN6ebv4a45KTOjR7NPPq0UlfuW13WNu9/r5VkMWDtZOGgyB78wNFt8xMtd0apfz+jkCu6bzlJ9COi1KzoC3E1OwPhGaOUnj7Sh4pmBOd29fxMKyg5QU/Eb/9CZxbAQ+4Z++vHSLomKdBXZ0wIHQm5plD1rknnmzsu3glPyKx4eBDVaSaqN7EQSwzFdL51V0DUz222zNpC18/QjvFNYqcciI6L7O/KmRfkdSVVHY+vYfIqOTbZ8yoym4X/6smnH6Wnet6ex13vtR7OLQ5UXkMwPGEt++OpnBNgzrR3vJNIuHLBZB7dtu+Zshkx+RuFbUtjo8hmP2Oa701JmtmBJATCrvr35Re3a7lc62js/bo6U1bOmPGve2yWzFcACuLoJ9E/eboEHDdFCINi51YK7IbwRqYuJTLIe/pewWPmuegAaS/fDGWK80fC0r+6Cy5JZwjP1Zw3E0wp073f5WXrouQpHtgoxUzis7TcJaUy3E2irAgMBAAE=","version":"e419a3c938c5c14a8047","delivery":{"cdn":"","raw":"https://raw.githubusercontent.com/arryh9941-ctrl/yuxiao/main/"}};
 const root = self.registration.scope;
 const url = s => new URL(s, root).href;
 const prefix = 'yx-v260:' + new URL(root).pathname;
@@ -15,6 +15,18 @@ const mediaKey = (hash, part=0) => internal + 'blocks/' + hash + '/' + part;
 const shellKey = hash => internal + 'shell/' + hash;
 const quota = 500000000;
 const channel = 'https://arryh9941-ctrl.github.io/yuxiao/app/v260/';
+// Only routes pinned by the installed HTTPS worker are allowed. No URL is
+// accepted from a message, local storage, a redirect or the online catalog.
+const routes = [...new Set([config.delivery?.cdn,root,config.delivery?.raw].filter(Boolean))];
+const cool = new Map();
+let lastRoute = '', retries = 0;
+function candidates() {
+  const now=Date.now();
+  return [...routes].sort((a,b) => Math.max(now,cool.get(a)||0)-Math.max(now,cool.get(b)||0));
+}
+function routeName(base) {
+  return base===config.delivery?.raw?'Raw':base===config.delivery?.cdn?'CDN':'Origin';
+}
 const sha = /^[0-9a-f]{64}$/;
 const kinds = {
   core:/^(?:atlas\/catalog\.json|images\/thumb-[\w-]+\.webp)$/,
@@ -126,30 +138,56 @@ function policyFor(session, net) {
   unknown = allowed.unknown;
 }
 navigator.connection?.addEventListener('change', () => {
+  cool.clear();
   if (!protectedNet()) {wifi = false;policy.clear();stop();}
 });
 
 // Reject interrupted responses and never append a 200 response to a partial file.
 async function retrieve(path, options={}) {
-  const {range, hash, large, session, envelope, low} = options;
+  const {range, hash, large, session, envelope, low, base=root, limit, fast} = options;
   if (large) ensureAllowed(session);
   const abort = new AbortController();
   const start = performance.now();
   if (large) active.add(abort);
-  const timeout = setTimeout(() => abort.abort(), 22000);
+  let timeout;
+  const arm = ms => {
+    clearTimeout(timeout);
+    timeout=setTimeout(() => abort.abort(),ms);
+  };
+  arm(fast ? 5000 : 16000);
   try {
-    const address = url(path) + (hash ? '?v=' + hash.slice(0,16) : '');
+    const address = new URL(path,base).href + (hash ? '?v=' + hash.slice(0,16) : '');
     const res = await fetch(address, {headers:range ? {Range:range} : {}, cache:envelope ? 'no-store' : 'default',
-      signal:abort.signal, credentials:'omit', redirect:'error', priority:low ? 'low' : 'auto'});
+      signal:abort.signal, credentials:'omit', redirect:'error', referrerPolicy:'no-referrer', priority:low ? 'low' : 'auto'});
     duration('firstByte',start);
     if (res.status === 404 && envelope) throw fault('preview');
     if (res.status !== 200 && !(range && res.status === 206)) throw fault('network');
     if (large) ensureAllowed(session);
-    const data = await res.arrayBuffer();
+    // Limit decoded bytes as well as Content-Length. A long transfer that
+    // is still progressing should not restart every 22 seconds.
+    const cap = limit || (envelope ? 2100000 : config.sizes[path]);
+    if (!cap || !res.body) throw fault('network');
+    const reader=res.body.getReader(), parts=[];
+    let length=0;
+    while (true) {
+      arm(fast ? 5500 : 14000);
+      const {value,done}=await reader.read();
+      if (done) break;
+      if (large) ensureAllowed(session);
+      length+=value.byteLength;
+      if (length>cap) throw fault('integrity');
+      if (fast && performance.now()-start>5000 && length<96000*(performance.now()-start)/1000) throw fault('network');
+      parts.push(value);
+    }
+    const bytes=new Uint8Array(length);
+    let at=0;
+    for(const part of parts){bytes.set(part,at);at+=part.byteLength;}
+    const data=bytes.buffer;
     duration('transfer',start);
     if (large) ensureAllowed(session);
-    return {data,status:res.status,range:res.headers.get('Content-Range')};
+    return {data,status:res.status,range:res.headers.get('Content-Range'),elapsed:performance.now()-start};
   } catch (e) {
+    abort.abort();
     if (abort.cancelled) throw fault('paused');
     if (large) ensureAllowed(session);
     throw e;
@@ -239,12 +277,25 @@ async function downloadPart(ed,path,i,session,low,last) {
   const offset = i * ed.chunkSize, end = last*ed.chunkSize+size(path,last,ed)-1;
   const range = piece ? 'bytes='+offset+'-'+end : null;
   const large = optional(path,ed);
-  for (let attempt=0;;attempt++) {
+  const order = large ? candidates() : [...new Set([root,...routes])];
+  const single=order.length===1;
+  if (single) order.push(root);
+  for (const [attempt,base] of order.entries()) {
     try {
-      const packet = await retrieve(path, {hash,range,large,session,low});
+      const packet = await retrieve(path, {hash,range,large,session,low,base,
+        limit:ed.sizes[path],fast:large && !single && attempt===0});
       const started = performance.now();
+      const success=()=>{
+        duration('verify',started);
+        if(!large)return;
+        lastRoute=routeName(base);
+        if (packet.elapsed>4200 && packet.data.byteLength*1000<96000*packet.elapsed) cool.set(base,Date.now()+30000);
+      };
       if (packet.status === 206) {
-        if (packet.range !== 'bytes '+offset+'-'+end+'/'+ed.sizes[path] || packet.data.byteLength !== end-offset+1) throw fault('integrity');
+        // Raw hides Content-Range from CORS. Accept only exactly the requested
+        // signed blocks there. Never relax a visible but incorrect header.
+        const hidden=base===config.delivery?.raw && packet.range===null && piece;
+        if ((!hidden && packet.range !== 'bytes '+offset+'-'+end+'/'+ed.sizes[path]) || packet.data.byteLength !== end-offset+1) throw fault('integrity');
         for (let n=i; n<=last; n++) {
           const start=(n-i)*ed.chunkSize;
           const data=packet.data.slice(start,start+ed.chunkSize);
@@ -252,25 +303,31 @@ async function downloadPart(ed,path,i,session,low,last) {
           if (large) ensureAllowed(session);
           await putPart(ed,path,n,data);
         }
-        duration('verify',started);
+        success();
         return {data:packet.data,offset};
       }
       if (packet.data.byteLength !== ed.sizes[path] || await hex(packet.data) !== hash) throw fault('integrity');
       if (large) ensureAllowed(session);
       if (!piece) {
         await putPart(ed,path,0,packet.data);
-        duration('verify',started);
+        success();
         return {data:packet.data,offset:0};
       }
       for (let n=0; n<piece.length; n++) {
         const a=n*ed.chunkSize;
         await putPart(ed,path,n,packet.data.slice(a,a+ed.chunkSize));
       }
-      duration('verify',started);
+      success();
       return {data:packet.data,offset:0};
     } catch (e) {
-      if (attempt >= 1 || reason(e) !== 'network') throw e;
-      await wait(300);
+      if (!['network','integrity'].includes(reason(e))) throw e;
+      if (large) {
+        ensureAllowed(session);
+        cool.set(base,Date.now()+45000);
+      }
+      if (attempt+1===order.length || (single && reason(e)==='integrity')) throw e;
+      retries++;
+      if(single)await wait(300);
     }
   }
 }
@@ -402,24 +459,38 @@ async function shellFile(path,client,background=false) {
     'X-Content-Type-Options':'nosniff'}});
 }
 async function prepareCore(ed,saving=false) {
-  for (const path of mandatory(ed)) {
-    if (saving) ensureAllowed();
-    const data = await part(ed,path,0);
-    if (await hex(data) !== ed.files[path]) {await invalidate(path,ed);throw fault('integrity');}
-  }
+  const paths=mandatory(ed);
+  await parallelPair(async running => {
+    while (running() && paths.length) {
+      const path=paths.shift();
+      if (saving) ensureAllowed();
+      const data = await part(ed,path,0);
+      if (await hex(data) !== ed.files[path]) {await invalidate(path,ed);throw fault('integrity');}
+    }
+  });
+}
+async function parallelPair(worker) {
+  // Do not release ownership to a new job until both workers have stopped.
+  let failure;
+  const run=async()=>{
+    try {await worker(()=>!failure);}
+    catch(e){failure ||= e;}
+  };
+  await Promise.all([run(),run()]);
+  if (failure) throw failure;
 }
 async function saveShell() {
   if (shellReady) return;
   ensureAllowed();
   await prepareCore(current,true);
   const paths = Object.keys(config.files).filter(path => !shell.has(path));
-  const fill = async () => {
-    while (paths.length) {
+  const fill = async running => {
+    while (running() && paths.length) {
       ensureAllowed();
       await shellFile(paths.shift(),null,true);
     }
   };
-  await Promise.all([fill(),fill()]);
+  await parallelPair(fill);
   await (await store).put(receipt,asResponse(JSON.stringify({version:config.version})));
   shellReady = true;
 }
@@ -475,17 +546,23 @@ function resume(event) {
   if (!permit()) {transition('waiting');return;}
   launch(event,'busy',async () => {
     if (settings.savedShell) await saveShell();
-    while (settings.pending.length && state === 'busy') {
-      ensureAllowed();
-      const path = settings.pending[0];
-      await getAsset(path,null,true);
-      if (state !== 'busy') return;
-      if (complete(path)) {
-        if (!settings.pinned.includes(path)) settings.pinned.push(path);
-        settings.pending = settings.pending.filter(p => p !== path);
-        await persist();
+    const claimed=new Set();
+    await parallelPair(async running => {
+      while (running() && settings.pending.length && state === 'busy') {
+        ensureAllowed();
+        const path=settings.pending.find(p=>!claimed.has(p));
+        if (!path) return;
+        claimed.add(path);
+        await getAsset(path,null,true);
+        if (state !== 'busy') return;
+        if (complete(path)) {
+          if (!settings.pinned.includes(path)) settings.pinned.push(path);
+          settings.pending = settings.pending.filter(p => p !== path);
+          await persist();
+        }
+        claimed.delete(path);
       }
-    }
+    });
     if (state === 'busy') {await persist();transition('idle');}
   });
 }
@@ -531,7 +608,7 @@ async function report(client) {
   const speed = state === 'busy' && initial ? Math.floor(bytes*1000/Math.max(1000,Date.now()-initial)) : 0;
   return {state,shellReady,shellMissing:shellRemaining(),wifi:permit(client),unknown:permission?.unknown ?? true,free,ready,saved,used:sum(media()),pinned:sum(saved),
     limit:settings.limit, revision:current.revision, bytes,total,speed, error:errorCode || undefined,
-    diag:Object.entries(timers).map(([k,v]) => k+' '+v+'ms').join(' · ')};
+    diag:[lastRoute,'Retry '+retries,...Object.entries(timers).map(([k,v]) => k+' '+v+'ms')].filter(Boolean).join(' · ')};
 }
 async function handle(event) {
   const {op,params={},net} = event.data;
