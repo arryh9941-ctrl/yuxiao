@@ -310,7 +310,7 @@ const AtlasMotion = (() => {
     return {zoomed:()=>scale>1,reset(image,english){points.clear();photo=image;en=english;x=y=0;update(1);}};
   }
   // Included inside the app's AtlasMotion scope; other artwork retains its renderer.
-  const films = new Set(['14055-01','14055-02','14057-01','14054-01','0001-02','0001-03','0001-04','0001-05']);
+  const films = new Set(["14055-01","14055-02","14056-03","14056-02","0007-02","0007-03","14055-03","14054-01","0001-02","0001-03","0001-04","0001-05","14056-01","14057-01","14057-02","0009-03","0009-04","0009-05","14057-03","0011-01","0012-01","0013-01","0013-02"]);
   function sourceFor(key, enabled) {
     return films.has(key) ? {key, path:'atlas/live-'+key+'.mp4'} : packURL(key,enabled);
   }
