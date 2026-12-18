@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="zh-CN" data-edition="official" data-mobile="true" data-audio="mobile">
+<html data-platform="web" lang="zh-CN" data-edition="official" data-mobile="true" data-audio="mobile">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
@@ -7,7 +7,7 @@
   <meta name="robots" content="noindex,nofollow">
   <meta name="referrer" content="no-referrer">
   <title>万界之间 · 余萧 YUXIAO</title>
-  <script defer fetchpriority="high" src="atlas/entry.js?v=45bee7e553ff" onerror="document.getElementById('load-error')?.classList.remove('delayed')"></script>
+  <script defer fetchpriority="high" src="atlas/entry.js?v=111c73f6464d" onerror="document.getElementById('load-error')?.classList.remove('delayed')"></script>
   <link rel="icon" href="images/atlas-mark.png">
   <meta name="format-detection" content="telephone=no">
   <meta name="apple-mobile-web-app-capable" content="yes">
@@ -17,18 +17,8 @@
   <link rel="apple-touch-icon" href="images/touch-icon.png">
   <link rel="manifest" href="manifest.webmanifest">
 <style>
-@font-face {
-  font-family: Cormorant;
-  font-weight: 300 700;
-  font-display: swap;
-  src: url("atlas/CormorantGaramond.ttf") format("truetype");
-}
-@font-face {
-  font-family:"Atlas Song";
-  font-weight:400 500;
-  font-display:swap;
-  src:url("atlas/AtlasSong.ttf") format("truetype");
-}
+
+
 :root {
   color-scheme: dark;
   --paper: #fbf8e9;
@@ -2180,6 +2170,96 @@ body[data-mode] #viewer #viewer-guide { font-size:12px; background:none; text-sh
   body:not(.still):not(.loading) #entrance { animation:fade .72s .48s ease-out backwards; }
 }
 
+
+.motion-plane {position:absolute;inset:0;width:100%;height:100%;object-fit:contain;pointer-events:none}
+.motion-bar {position:absolute;z-index:4;bottom:calc(67px + var(--in-bottom,0px));left:50%;transform:translateX(-50%);display:flex;align-items:center;white-space:nowrap;padding:3px;border-radius:30px;background:#081012bf;border:1px solid #e6e4da40;transition:opacity .3s}
+.motion-bar button {background:transparent;border:none;color:#fffdf6;font:500 12px/1.2 system-ui;letter-spacing:.06em;cursor:pointer;margin:0;padding:10px 15px;border-radius:30px}
+.motion-bar button:hover,.motion-bar button:focus-visible {background:#ffffff21}
+.motion-bar[hidden],.motion-plane[hidden],.motion-bar [hidden] {display:none}
+#viewer.resting .motion-bar {opacity:0;pointer-events:none}
+#photo {position:relative;overflow:hidden}
+@media (max-height:540px) and (min-width:540px) {.motion-bar{left:calc(12px + var(--in-left,0px));transform:none;bottom:calc(10px + var(--in-bottom,0px))}}
+
+#viewer .live-film {z-index:1;pointer-events:none;object-position:center}
+#viewer .live-art.motion-bar {padding:3px;gap:2px;background:rgba(10,19,24,.83);border:1px solid #eedbb755;z-index:6;box-shadow:0 2px 8px #0002}
+#viewer .live-art.motion-bar button {padding:8px 17px;min-height:36px;min-width:64px;touch-action:manipulation;color:#e7e9e8;font:500 13px/1.2 system-ui;letter-spacing:.06em}
+#viewer .live-art button[aria-pressed=true] {background:#edddbe;color:#1b2022}
+#viewer .live-art button:focus-visible {outline:2px solid #fff;outline-offset:2px}
+#viewer .live-art span {font-size:12px;padding:0 9px;color:#f3d6ac}
+#viewer.resting .live-art {pointer-events:none}
+@media (pointer:coarse) {#viewer .live-art.motion-bar button {min-height:42px}}
+@media (max-height:540px) and (min-width:541px) {#viewer .live-art.motion-bar button {min-height:36px;min-width:56px;padding:8px 11px}}
+
+</style>
+<style>
+/* The downloader shares the exhibition's dark glass, paper white and gold. */
+#yx-storage {
+  --gold:#f0dab5;--line:rgba(234,226,203,.16);--muted:#adbcbe;
+  position:fixed; inset:0; box-sizing:border-box; margin:auto;padding:0;
+  width:min(430px,calc(100vw - 28px));height:fit-content;display:block;transform:none;max-height:calc(100vh - 32px);
+  max-width:100%;max-height:calc(100vh - 32px);
+  border:1px solid #e0ddc731;border-radius:21px;background:#0b161bef;color:#f3f1e9;
+  color-scheme:dark;font:400 14px/1.65 system-ui,-apple-system,"Microsoft YaHei",sans-serif;
+  text-align:left;letter-spacing:.015em;backdrop-filter:blur(32px);-webkit-backdrop-filter:blur(32px);
+  box-shadow:0 24px 85px #03070ca1; overscroll-behavior:contain; overflow-x:hidden;overflow-y:auto;
+  scrollbar-width:thin;scrollbar-color:#c6c2aa40 transparent;touch-action:pan-y;
+}
+@supports (height:100dvh) {
+  #yx-storage{max-height:calc(100dvh - 32px - env(safe-area-inset-top,0px) - env(safe-area-inset-bottom,0px))}
+}
+#yx-storage:not([open]),#yx-storage [hidden]{display:none!important}
+#yx-storage[open]{display:block}
+#yx-storage::backdrop{background:#02091082;backdrop-filter:blur(5px);-webkit-backdrop-filter:blur(5px)}
+#yx-pane{display:block;padding:0;margin:0;position:relative;overflow:visible;width:100%;height:auto;box-sizing:border-box;touch-action:pan-y}
+#yx-pane *{box-sizing:border-box;touch-action:pan-y}
+#yx-pane header{position:relative;inset:auto;display:flex;flex-direction:column;align-items:flex-start;justify-content:flex-end;gap:4px;margin:0;min-height:104px;padding:26px 24px 16px;background:radial-gradient(ellipse at 65% 0%,#2941457d,transparent 80%)}
+#yx-storage.yx-welcome header{min-height:183px;background:linear-gradient(0deg,#0b161b,rgba(11,22,27,.65) 25%,transparent 93%),linear-gradient(90deg,#111a2285,transparent 70%),url("images/thumb-0013-02.webp") 52% 42%/cover}
+#yx-pane .yx-over{font:500 10px/1.3 system-ui,sans-serif;color:var(--gold);letter-spacing:.24em}
+#yx-pane h2,#yx-pane h3{font:500 23px/1.45 "Noto Serif SC","Songti SC",serif;letter-spacing:.08em;margin:3px 0 0;text-align:left;color:inherit}
+#yx-pane h3{font:500 15px system-ui;letter-spacing:.04em;margin:20px 0 9px}
+#yx-pane .yx-body{padding:0 24px 22px}
+#yx-pane p{margin:0 0 14px;font:inherit;line-height:1.65;color:var(--muted);text-align:left;white-space:normal;overflow-wrap:anywhere}
+#yx-pane .yx-stats{display:grid;grid-template-columns:repeat(3,1fr);font-variant-numeric:tabular-nums;border-block:1px solid var(--line);padding:14px 0;margin:18px 0 12px;gap:6px}
+#yx-pane .yx-stats div{display:flex;flex-direction:column;align-items:flex-start;gap:3px;min-width:0}
+#yx-pane .yx-stats span{font-size:12px;color:var(--muted)}
+#yx-pane strong{font-size:clamp(13px,3.7vw,16px);font-weight:500;line-height:1.5;letter-spacing:0;white-space:nowrap}
+#yx-pane button,#yx-pane summary,#yx-pane select{font:inherit;line-height:1.35;letter-spacing:.02em;color:inherit;cursor:pointer;min-height:44px;border:1px solid transparent;background:none;border-radius:9px;display:flex;align-items:center;justify-content:center;width:100%;padding:9px 8px;user-select:none;-webkit-user-select:none}
+#yx-pane button:disabled{opacity:.58;cursor:default}
+#yx-pane button:focus-visible,#yx-pane summary:focus-visible{outline:2px solid #d2b380;outline-offset:1px}
+#yx-pane button:not(:disabled):hover,#yx-pane summary:hover{background-color:#eee9d612}
+#yx-pane #yx-close{position:absolute;right:10px;top:10px;background:#08131c82;border-radius:50%;height:40px;width:40px;min-height:40px;padding:10px;color:white}
+#yx-pane svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.55;stroke-linecap:round;stroke-linejoin:round}
+#yx-pane #yx-network,#yx-pane #yx-state,#yx-pane #yx-feedback,#yx-pane #yx-protected,#yx-pane #yx-diag{font-size:12px;line-height:1.6;color:var(--muted);margin:10px 0 14px;white-space:pre-line}
+#yx-pane #yx-protected{margin-top:0}
+#yx-pane #yx-state,#yx-pane #yx-feedback{color:var(--gold)}
+#yx-pane #yx-network::before{content:"";display:inline-block;width:6px;height:6px;border-radius:50%;margin-right:7px;vertical-align:2px;background:var(--gold)}
+#yx-pane #yx-wifi{border-color:#dbc39466;color:var(--gold);margin:10px 0;font-size:13px}
+#yx-pane progress{border:none;height:4px;width:100%;display:block;accent-color:var(--gold)}
+#yx-pane progress::-webkit-progress-bar{background:#ffffff17}
+#yx-pane progress::-webkit-progress-value{background:var(--gold)}
+#yx-pane .yx-primary{background:#eedab8;color:#192527;min-height:48px;font-size:15px;font-weight:600;margin-top:12px}
+#yx-pane .yx-primary:not(:disabled):hover{background:#fbe7c5}
+#yx-pane #yx-continue{margin:7px 0 -6px;color:#ecede9}
+#yx-pane .yx-split{display:flex;align-items:stretch;gap:10px;margin:10px 0}
+#yx-pane .yx-split button{flex:1;border-color:var(--line);font-size:13px}
+#yx-pane .yx-pack,#yx-pane summary,#yx-pane label{display:flex;align-items:center;justify-content:space-between;text-align:left;padding:12px 0;gap:12px;border:none;border-bottom:1px solid var(--line);border-radius:0;min-height:50px}
+#yx-pane #yx-sets{margin-top:15px}
+#yx-pane .yx-pack span{margin-right:auto}
+#yx-pane small{font-size:12px;color:var(--muted);white-space:nowrap}
+#yx-pane i{display:inline-flex;align-items:center;color:var(--gold)}
+#yx-pane summary::-webkit-details-marker{display:none}
+#yx-pane summary::after{content:"+";font:300 21px/1 system-ui;color:var(--gold);margin-right:4px}
+#yx-pane details[open]>summary::after{content:"−"}
+#yx-pane details{margin:0;padding:0}
+#yx-pane label{border:none;margin:0;padding:6px 0}
+#yx-pane select{font-size:13px;border-color:var(--line);width:auto;min-height:38px;appearance:auto}
+#yx-pane option{background:#14242b}
+#yx-pane #yx-groups{margin-left:7px}
+#viewer .live-art span.confirm-link{cursor:pointer;text-decoration:underline;text-underline-offset:4px;pointer-events:auto}
+@media(max-height:555px){#yx-storage.yx-welcome header{min-height:82px;padding:13px 20px 8px}#yx-pane .yx-body{padding:0 20px 12px}#yx-pane p{font-size:12px;margin-bottom:6px}#yx-pane .yx-stats{margin:7px 0;padding:7px 0}#yx-pane #yx-network{margin:6px 0}#yx-pane .yx-primary{min-height:40px;margin-top:6px}#yx-pane #yx-continue{margin:0}}
+@media(max-width:370px){#yx-pane .yx-body{padding-inline:16px}#yx-pane .yx-stats span{font-size:11px}#yx-pane strong{font-size:12px}}
+
+
 </style>
 </head>
 <body data-mode="intro" class="loading">
@@ -2216,7 +2296,7 @@ body[data-mode] #viewer #viewer-guide { font-size:12px; background:none; text-sh
   </svg>
   <div id="loader" role="status">
     <div><svg viewBox="0 0 120 120" aria-hidden="true"><circle cx="60" cy="60" r="58"/><circle id="loaded" cx="60" cy="60" r="58" pathLength="100"/></svg>
-      <img src="images/atlas-mark.png" alt="余萧 Yuxiao"></div>
+      <img src="images/icon-192.png" data-yx-mark alt="余萧 Yuxiao"></div>
     <p id="load-label">正在构建世界</p>
     <p id="load-error" class="delayed">
       <button id="retry-globe" onclick="location.reload()" data-zh="重新加载" data-en="Reload">重新加载</button>
@@ -2477,5 +2557,7 @@ body[data-mode] #viewer #viewer-guide { font-size:12px; background:none; text-sh
       <button id="next-frame" data-label="下一幅|Next image"><svg><use href="#arrow"/></svg></button>
     </div>
   </dialog>
+  <script defer src="bridge.js"></script>
+  <script defer src="packs.js"></script>
 </body>
 </html>

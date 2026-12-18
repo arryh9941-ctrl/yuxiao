@@ -1,6 +1,8 @@
 <!doctype html>
-<html lang="zh-CN" data-mobile="true" data-audio="mobile">
+<html data-platform="web" lang="zh-CN" data-mobile="true" data-audio="mobile">
 <head>
+    <script defer src="bridge.js"></script>
+<script defer src="runtime.js"></script>
   <script defer src="atlas/immersion.js"></script>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
@@ -26,6 +28,7 @@
   <link rel="apple-touch-icon" href="images/touch-icon.png">
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="stylesheet" href="phone.css">
+  <link rel="stylesheet" href="packs.css">
 </head>
 <body class="portfolio">
   <svg class="symbols" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
@@ -150,5 +153,6 @@
       <button id="nextFrame" class="icon" data-label="下一张|Next frame"><svg><use href="#next"/></svg></button>
     </div>
   </dialog>
+  <script defer src="packs.js"></script>
 </body>
 </html>

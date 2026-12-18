@@ -6543,6 +6543,7 @@ const AtlasPlanet = (() => {
     }
   };
   function readPack(key) {
+    if (key.startsWith('region-')) return YXRes.terrain(key);
     if (waiting.has(key)) return waiting.get(key).promise;
     const task = {};
     task.promise = new Promise((resolve,reject) => {

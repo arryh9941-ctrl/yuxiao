@@ -1346,13 +1346,18 @@
     clearTimeout(image.upgradeTimer);
     image.underlay?.remove();
     image.underlay=null;
-    image.preview = !retry && portable && env.width < env.height && env.width <= 620 &&
+    image.preview = !retry &&
       src.startsWith('images/plate-') ? {src} : null;
     image.decoding = 'async';
     image.src = image.preview ? src.replace('images/plate-','images/thumb-') :
       retry ? src+'?retry='+Date.now() : src;
-    if(image.preview) image.upgradeTimer=setTimeout(()=>upgradePlate(image),650);
+    if(image.preview) image.upgradeTimer=setTimeout(()=>upgradePlate(image),170);
+    if(full)YXRes.adjacent(src);
   }
+  window.addEventListener('yx-ready',()=> {
+    const img=$(viewer.open?'original':'plate-photo');
+    if(img?.preview)upgradePlate(img);
+  });
   function refreshArticle(animate = false) {
     if (selected < 0) return;
     const work = works[selected];
@@ -1447,11 +1452,13 @@
   viewer.addEventListener('focusin',e => { if (e.target.closest('button')) wakeViewer(); });
   viewer.addEventListener('keydown',wakeViewer);
   viewer.addEventListener('click',e => { if (e.target.closest('button')) wakeViewer(); });
-  function upgradePlate(image) {
+  async function upgradePlate(image) {
     const shot=image.preview, full=image.id==='original';
     if(!shot || shot.pending || (full ? !viewer.open : (viewer.open || !inPanel()))) return;
     const zoomed=full && film.scale>1;
-    if(!zoomed && env.width<env.height && env.width*(devicePixelRatio||1)<=940)return;
+    if(!zoomed && !full && env.width<env.height && env.width*(devicePixelRatio||1)<=940)return;
+    if(!await YXRes.allow(shot.src)||image.preview!==shot||!image.isConnected||shot.pending)return;
+    if(full && !viewer.open)return;
     const next=new Image();
     shot.pending=true;
     next.decoding='async';

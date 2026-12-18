@@ -309,5 +309,182 @@ const AtlasMotion = (() => {
     window.addEventListener('resize',()=>update(1));
     return {zoomed:()=>scale>1,reset(image,english){points.clear();photo=image;en=english;x=y=0;update(1);}};
   }
-  return {create,packURL,compact,lens,exhibition};
+  // Included inside the app's AtlasMotion scope; other artwork retains its renderer.
+  const films = new Set(YXRes.catalog.films);
+  function sourceFor(key, enabled) {
+    return films.has(key) ? {key, path:'atlas/live-'+key+'.mp4'} : packURL(key,enabled);
+  }
+
+  function player(host, controls=host) {
+    const prior = create(host,controls);
+    const bar = document.createElement('div');
+    const stillButton = document.createElement('button');
+    const liveButton = document.createElement('button');
+    const status = document.createElement('span');
+    bar.className = 'motion-bar live-art';
+    bar.hidden = true;
+    bar.setAttribute('role','group');
+    status.setAttribute('role','status');
+    stillButton.type = liveButton.type = 'button';
+    bar.append(stillButton,liveButton,status);
+    controls.append(bar);
+    let clip, movie, request, href, pending, deadline;
+    let live = false, enlarged = false, english = false, blocked = false;
+    let sequence = 0, networkBlocked=false, fallback=false;
+    const wanted = () => clip && live && !enlarged && !document.hidden && controls.open;
+    const pref = () => 'yx-live-art:'+clip.key;
+    const copy = (zh,en) => english ? en : zh;
+
+    function labels() {
+      if (!clip) return;
+      bar.hidden = enlarged;
+      stillButton.setAttribute('aria-pressed',String(!live));
+      liveButton.setAttribute('aria-pressed',String(live));
+      bar.setAttribute('aria-label',copy('作品显示方式','Artwork display'));
+      stillButton.textContent = copy('静态','Still');
+      liveButton.textContent = copy('动态','Motion');
+      status.textContent = networkBlocked ? (YXRes.unknown() ? copy('确认 Wi-Fi','Confirm Wi-Fi') : copy('等待 Wi-Fi','Waiting for Wi-Fi')) : blocked ? copy('播放失败，可重试','Tap to retry') : '';
+      status.hidden = !blocked && !networkBlocked;
+      status.classList.toggle('confirm-link',networkBlocked && YXRes.unknown());
+      status.onclick=networkBlocked && YXRes.unknown() ? ()=>YXRes.open() : null;
+    }
+    function dispose() {
+      ++sequence;
+      clearTimeout(pending);
+      clearTimeout(deadline);
+      request?.abort();
+      request = null;
+      if (movie) {
+        const old = movie;
+        movie = null;
+        old.onplaying = old.onerror = null;
+        old.pause();
+        old.removeAttribute('src');
+        old.load();
+        old.remove();
+      }
+      if (href) URL.revokeObjectURL(href);
+      href = null;
+    }
+    function fail(id) {
+      if (id !== sequence || !clip) return;
+      dispose();
+      blocked = true;
+      live = false;
+      labels();
+    }
+    function resume(id) {
+      if (!wanted() || id !== sequence || !movie?.getAttribute('src')) return;
+      movie.play().catch(error=>{
+        if (wanted() && error.name !== 'AbortError') fail(id);
+      });
+    }
+    async function boot(id) {
+      if (!wanted() || id !== sequence || movie) return;
+      const path=clip.path;
+      const can=await YXRes.allow(path);
+      if (!wanted() || id!==sequence || movie) return;
+      if(!can) { networkBlocked=true;live=false;labels();return; }
+      networkBlocked=false;
+      const video = document.createElement('video');
+      movie = video;
+      video.playsInline = video.loop = video.muted = video.defaultMuted = true;
+      video.setAttribute('muted','');
+      video.disablePictureInPicture = true;
+      video.setAttribute('aria-hidden','true');
+      video.className = 'motion-plane live-film';
+      video.hidden = true;
+      video.onerror = () => {
+        if(id!==sequence || !wanted())return;
+        if (fallback) return fail(id);
+        fallback=true;
+        dispose(); sync(true);
+      };
+      video.onplaying = () => {
+        if (id !== sequence || !wanted()) return;
+        clearTimeout(deadline);
+        video.hidden = false;
+      };
+      host.append(video);
+      deadline = setTimeout(()=>{ if (wanted() && video.hidden) fail(id); },45000);
+      try {
+        if (fallback) {
+          request = new AbortController();
+          const response = await fetch(clip.path,{signal:request.signal});
+          if (!response.ok) throw new Error('Local film unavailable');
+          const bytes = await response.blob();
+          if (id !== sequence) return;
+          href = URL.createObjectURL(bytes.slice(0,bytes.size,'video/mp4'));
+          video.src = href;
+        } else video.src = clip.path;
+        resume(id);
+      } catch { fail(id); }
+    }
+    function sync(immediate=false) {
+      clearTimeout(pending);
+      if (!clip) return;
+      labels();
+      if (!live) { dispose(); return; }
+      if (!wanted()) {
+        if (movie) { movie.hidden = true; movie.pause(); }
+        return;
+      }
+      if (movie) { resume(sequence); return; }
+      const id = sequence;
+      if (immediate) boot(id);
+      else pending = setTimeout(()=>boot(id),95);
+    }
+    function choose(on) {
+      if (!clip) return;
+      networkBlocked=false;fallback=false;
+      if (on && clip && YXRes.unknown() && !YXRes.can(clip.path)) {
+        try {localStorage.setItem(pref(),'1');} catch {}
+        networkBlocked=true;live=false;labels();YXRes.open();return;
+      }
+      live = on;
+      blocked = false;
+      try { localStorage.setItem(pref(), on ? '1':'0'); } catch {}
+      sync(true);
+    }
+    stillButton.onclick = () => choose(false);
+    liveButton.onclick = () => choose(true);
+    document.addEventListener('visibilitychange',()=>sync());
+    window.addEventListener('yx-ready',()=>{
+      if(networkBlocked && clip && YXRes.can(clip.path)) {
+        networkBlocked=false;live=true;sync();
+      }
+    });
+    window.addEventListener('pageshow',()=>sync());
+    window.addEventListener('pagehide',dispose);
+    preference.addEventListener?.('change',event=>{
+      if (clip && event.matches) { live = false; sync(); }
+    });
+    function close() {
+      dispose();
+      clip = null;
+      bar.hidden = true;
+      prior.close();
+    }
+    return {
+      close,
+      zoom(value) {
+        if (!clip) return prior.zoom(value);
+        if (value !== enlarged) { enlarged = value; sync(); }
+      },
+      open(src,en=false,reduced=preference.matches) {
+        close();
+        if (!src?.key) return prior.open(src,en,reduced);
+        clip = src;
+        english = en;
+        fallback = networkBlocked = blocked = enlarged = false;
+        let state = null;
+        try { state = localStorage.getItem(pref()); } catch {}
+        live = !reduced && state !== '0';
+        sync();
+        // Landmark and archive views may open the dialog after setting its frame.
+        if (!controls.open) queueMicrotask(()=>sync());
+      }
+    };
+  }
+  return {create:player,packURL:sourceFor,compact,lens,exhibition};
 })();

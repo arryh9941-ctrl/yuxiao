@@ -506,7 +506,7 @@ const atlasSound = (() => {
       if (track!==playing || player.error) {
         player.pause();
         playing=track;
-        player.src='atlas/'+track+'.mp3';
+        if(!YXRes.can('atlas/'+track+'.mp3'))return; player.src='atlas/'+track+'.mp3';
       }
       volume();
       blocked=false;
@@ -605,6 +605,7 @@ const atlasSound = (() => {
   // Keep long tracks out of the script parser. A change of destination cancels
   // the old download, and a temporary connection error gets one bounded retry.
   async function fetchTrack(name, signal, extension = 'mp3') {
+    if(!await YXRes.allow('atlas/'+name+'.'+extension))throw Error('Media waiting for Wi-Fi');
     for (let attempt=0; attempt<2; attempt++) {
       if (signal.aborted) throw new Error('Cancelled');
       const task = new AbortController();
@@ -645,6 +646,7 @@ const atlasSound = (() => {
   const clips=new Map();
   let retryCues=0, travelRequested=false;
   function loadBank(name) {
+    if(!YXRes.coreAllowed())return Promise.reject(Error('Offline cues'));
     return new Promise((resolve,reject)=>{
       const tag=document.createElement('script');
       tag.fetchPriority='low';
@@ -816,14 +818,14 @@ const atlasSound = (() => {
   // on downloading five complete stems and the reverb impulse. The native
   // asset server is not a Range server, so keep its synchronized Web Audio mix.
   const bundled=location.hostname==='appassets.androidplatform.net';
-  const canStream=()=>compactAudio && !bundled && !!ctx.createMediaElementSource;
+  const canStream=()=>compactAudio && !!ctx.createMediaElementSource;
   // Keep the official Pages stream alive. If it queues behind terrain, try
   // exactly the same MP3 at the immutable public GitHub revision. Only the
   // winning source is ever connected to the output.
   function streamTrack(name,level,offset,ready,recover) {
     const sources=[];
     let winner=null,dead=false,timeout,backupTimer,started=false;
-    const canRetry=location.protocol==='https:' && location.hostname==='arryh9941-ctrl.github.io' && navigator.onLine;
+    const canRetry=false; // Only the verified resource manager may choose an origin.
     function dispose(track){
       const el=track.element;
       el.onplaying=el.onerror=el.onwaiting=el.onloadedmetadata=el.onprogress=null;
@@ -950,6 +952,7 @@ const atlasSound = (() => {
       return;
     }
     if (!showing || !orbitLevel() || loadingSky || skySource || ctx.currentTime<skyRetryAt) return;
+    if (!YXRes.coreAllowed()) return;
     if (!skyBroken && canStream()) return webOrbit();
     loadingSky=true;
     const job = skyRequest = new AbortController();
@@ -1033,6 +1036,11 @@ const atlasSound = (() => {
   const tracks = new Map(atlasWorks.filter(w => w.score).map(w => [w.id,w.score]));
   const buffers = new Map();
   let scoreId = 0, player = null, position = 0, failed = false;
+  window.addEventListener('yx-ready',()=>{
+    if(!on||!ctx||document.hidden)return;
+    if(scoreId && !player && !scoreRequest && YXRes.can('atlas/score-'+scoreId+'.mp3')) startScore(scoreId);
+    else if(!scoreId)syncOrbit();
+  });
   function labels() {
     atlasField.label();
     const en = document.documentElement.lang === 'en';
@@ -1045,7 +1053,7 @@ const atlasSound = (() => {
       title.textContent = !available ? (en ? 'No audio' : '声音不可用')
         : !on ? (en ? 'Play music' : '听配乐')
         : failed ? (en ? 'Ambience only' : '仅环境声')
-        : player && player.ready!==false ? name : (en ? 'Loading…' : '载入中…');
+        : player && player.ready!==false ? name : !YXRes.can('atlas/score-'+scoreId+'.mp3') ? (en ? 'Waiting for Wi-Fi' : '等待 Wi-Fi') : (en ? 'Loading…' : '载入中…');
     }
     for (const b of buttons) {
       const opening = b.id === 'title-audio';
@@ -1105,7 +1113,7 @@ const atlasSound = (() => {
     const fallback = () => binaryTracks ? fetchTrack(name,job.signal) : scriptTrack(name,'score',job.signal,id);
     const read = (part,key,signal)=>fetchTrack(part,signal,compactAudio && !part.endsWith('-room') ? 'mp3' : 'flac');
     // On memory-constrained phones avoid allocating five uncompressed tracks at once.
-    const lightMix = compactAudio && (navigator.deviceMemory<=2 || navigator.connection?.saveData ||
+    const lightMix = compactAudio && (!wantsStems() || navigator.deviceMemory<=2 || navigator.connection?.saveData ||
       /^(slow-)?2g$/.test(navigator.connection?.effectiveType));
     const ready = (binaryTracks && !lightMix && atlasField.supports(id) ? atlasField.load(id,job.signal,read).catch(error=>{
       if (job.signal.aborted) throw error;
@@ -1219,6 +1227,8 @@ const atlasSound = (() => {
   async function startScore(id,noStream=false) {
     clearTimeout(retryScore);
     const serial=++pendingScore;
+    if(!await YXRes.allow('atlas/score-'+id+'.mp3')) { if(serial===pendingScore)labels();return; }
+    if(serial!==pendingScore || scoreId!==id || !on || document.hidden)return;
     if (!noStream && canStream() && !buffers.has(id)) {
       try {stereo(id);return;}
       catch { /* An older web engine can still play decoded buffers. */ }
@@ -1405,7 +1415,7 @@ const atlasSound = (() => {
       if(realmClips.has(id))return;
       const readVoices=async attempt=>{
         try{
-          const encoded=await loadBank('realm-'+id);
+          if(!YXRes.coreAllowed())return; const encoded=await loadBank('realm-'+id);
           if(!active())return;
           const voices=[];
           // Decode in pairs so music and navigation keep a decoder available.

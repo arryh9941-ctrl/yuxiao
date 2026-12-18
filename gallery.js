@@ -110,7 +110,7 @@ function select(s){
   document.querySelector('.meter i').style.transform='scaleX('+((active+1)/featuredCount)+')';
   [...$('backdrop').children].forEach((el,i)=>{
     el.classList.toggle('active',i===active);
-    if (i===active && el.dataset.cover) {
+    if (i===active && el.dataset.cover && YXRes.can('images/plate-'+frameKey(featured[i],0)+'.webp')) {
       el.firstChild.style.backgroundImage=el.dataset.cover;
     }
   });
@@ -284,7 +284,21 @@ function displayFrame(move,retryLoad=false){
     };
     $('photo').append(retry);
   };
-  image.src=retryLoad ? src+'?retry='+Date.now() : src;
+  const pref='images/thumb-'+key+'.webp';
+  const onLoaded=image.onload, failed=image.onerror;
+  image.onerror=()=>{if(image.src.endsWith(pref))failed();else image.src=pref;};
+  image.onload=async()=>{
+    await onLoaded();
+    if(!shot.isConnected||!image.src.endsWith(pref)||!$('viewer').open)return;
+    if(!await YXRes.allow(src))return;
+    const sharp=new Image();
+    sharp.decoding='async';
+    sharp.onload=()=>{if(shot.isConnected&&image.isConnected)image.replaceWith(sharp);};
+    sharp.alt='';
+    sharp.src=src;
+  };
+  image.src=pref;
+  YXRes.adjacent(src);
   atlasSound.hush(true);
   atlasSound.ambience(work?.score ? work.weather?.kind : '',work?.id);
   let reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
